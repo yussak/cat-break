@@ -1,10 +1,13 @@
 package app.catpause
 
 import android.accessibilityservice.AccessibilityService
+import android.app.AlertDialog
 import android.app.KeyguardManager
 import android.content.ComponentName
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -25,6 +28,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowWindowManagerImpl
 import org.robolectric.util.ReflectionHelpers
 
@@ -43,7 +47,7 @@ class CatPauseServiceTest {
         service = controller.get()
         preferences = PausePreferences(service).apply {
             target = TARGET_APP.packageName
-            minutes = 1
+            limitSeconds = 60
             enabled = true
         }
         shadowOf(service.packageManager).addActivityIfNotPresent(TARGET_APP)
@@ -127,7 +131,37 @@ class CatPauseServiceTest {
     }
 
     @Test
-    fun tappingTheOverlayButtonLeavesTheCatInPlace() {
+    fun aThirtySecondLimitDisplaysTheCatAtThirtySeconds() {
+        val settings = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            val limit = settings.get().findViewById<Button>(R.id.limit_button)
+            limit.performClick()
+            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals("30秒", limit.text.toString())
+        } finally {
+            settings.pause().stop().destroy()
+        }
+
+        openWindow(TARGET_APP)
+        advance(29_999)
+        assertTrue(overlays().isEmpty())
+        advance(1)
+        assertEquals(1, overlays().size)
+    }
+
+    @Test
+    fun aMinuteLimitFromAnOlderVersionKeepsItsDuration() {
+        preferences.storage.edit().remove("limit_seconds").putInt("minutes", 2).apply()
+        openWindow(TARGET_APP)
+        advance(119_999)
+        assertTrue(overlays().isEmpty())
+        advance(1)
+        assertEquals(1, overlays().size)
+    }
+
+    @Test
+    fun lettingGoBeforeFiveSecondsLeavesTheCatInPlace() {
         openWindow(TARGET_APP)
         advance(60_000)
 
@@ -135,7 +169,12 @@ class CatPauseServiceTest {
         assertEquals("退いてもらう", button.text.toString())
         assertFalse(button.isClickable)
         assertFalse(button.performClick())
-        assertTrue(shadowOf(service as AccessibilityService).globalActionsPerformed.isEmpty())
+        val pressedAt = SystemClock.uptimeMillis()
+        touch(button, pressedAt, MotionEvent.ACTION_DOWN)
+        advance(4_999)
+        touch(button, pressedAt, MotionEvent.ACTION_UP)
+        advance(5_000)
+        assertTrue(globalActions().isEmpty())
         assertEquals(1, overlays().size)
     }
 
@@ -147,18 +186,57 @@ class CatPauseServiceTest {
         advance(1)
 
         val button = overlays().single().findViewById<Button>(R.id.home_button)
-        assertTrue(button.isLongClickable)
-        assertTrue(button.performLongClick())
-        assertEquals(
-            listOf(AccessibilityService.GLOBAL_ACTION_HOME),
-            shadowOf(service as AccessibilityService).globalActionsPerformed
-        )
+        val pressedAt = SystemClock.uptimeMillis()
+        touch(button, pressedAt, MotionEvent.ACTION_DOWN)
+        advance(4_999)
+        assertTrue(globalActions().isEmpty())
+        assertEquals(1, overlays().size)
+        advance(1)
+        assertEquals(listOf(AccessibilityService.GLOBAL_ACTION_HOME), globalActions())
         assertTrue(overlays().isEmpty())
 
         openWindow(TARGET_APP)
         advance(60_000)
         assertTrue(overlays().isEmpty())
     }
+
+    @Test
+    fun movingOffTheButtonCancelsTheHold() {
+        openWindow(TARGET_APP)
+        advance(60_000)
+        val button = overlays().single().findViewById<Button>(R.id.home_button)
+        val pressedAt = SystemClock.uptimeMillis()
+        touch(button, pressedAt, MotionEvent.ACTION_DOWN)
+        advance(4_000)
+        touch(button, pressedAt, MotionEvent.ACTION_MOVE, x = -1f)
+        advance(5_000)
+        assertTrue(globalActions().isEmpty())
+        assertEquals(1, overlays().size)
+    }
+
+    @Test
+    fun leavingTheOverlayCancelsAnInProgressHold() {
+        openWindow(TARGET_APP)
+        advance(60_000)
+        val button = overlays().single().findViewById<Button>(R.id.home_button)
+        touch(button, SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN)
+        advance(4_000)
+        openWindow(OTHER_APP)
+        advance(5_000)
+        assertTrue(globalActions().isEmpty())
+    }
+
+    private fun touch(button: Button, pressedAt: Long, action: Int, x: Float = 1f) {
+        val event = MotionEvent.obtain(pressedAt, SystemClock.uptimeMillis(), action, x, 1f, 0)
+        try {
+            assertTrue(button.dispatchTouchEvent(event))
+        } finally {
+            event.recycle()
+        }
+    }
+
+    private fun globalActions() =
+        shadowOf(service as AccessibilityService).globalActionsPerformed
 
     private fun openWindow(component: ComponentName) {
         val event = AccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED).apply {

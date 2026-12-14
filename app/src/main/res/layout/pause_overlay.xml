@@ -32,7 +32,7 @@
             android:textColor="@color/text"
             android:textSize="30sp" />
 
-        <Button
+        <app.catpause.HoldButton
             android:id="@+id/home_button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

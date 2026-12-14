@@ -24,7 +24,6 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
-import android.widget.Button
 import android.widget.Toast
 
 class CatPauseService : AccessibilityService() {
@@ -118,7 +117,7 @@ class CatPauseService : AccessibilityService() {
         }
         val remaining = session.remaining(
             SystemClock.elapsedRealtime(),
-            preferences.minutes * 60_000L
+            preferences.limitSeconds * 1_000L
         ) ?: return
         if (remaining > 0L) {
             handler.postDelayed(deadline, remaining)
@@ -134,12 +133,11 @@ class CatPauseService : AccessibilityService() {
         @SuppressLint("InflateParams")
         val view = LayoutInflater.from(theme).inflate(R.layout.pause_overlay, null)
         view.accessibilityPaneTitle = getString(R.string.pause_title)
-        view.findViewById<Button>(R.id.home_button).setOnLongClickListener {
+        view.findViewById<HoldButton>(R.id.home_button).onConfirmed = {
             val sent = performGlobalAction(GLOBAL_ACTION_HOME)
             session.acknowledgeInterruption()
             removeOverlay()
             if (!sent) Toast.makeText(this, R.string.home_unavailable, Toast.LENGTH_LONG).show()
-            true
         }
 
         val params = WindowManager.LayoutParams(

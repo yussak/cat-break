@@ -52,7 +52,7 @@ class MainActivity : Activity() {
         targetButton = findViewById(R.id.target_button)
         targetButton.setOnClickListener { chooseTarget() }
         limitButton = findViewById(R.id.limit_button)
-        limitButton.setOnClickListener { chooseMinutes() }
+        limitButton.setOnClickListener { chooseLimit() }
         status = findViewById(R.id.monitoring_status)
 
         findViewById<Switch>(R.id.monitoring_switch).apply {
@@ -86,7 +86,12 @@ class MainActivity : Activity() {
             }
         }
         targetButton.text = target ?: getString(R.string.choose_app)
-        limitButton.text = getString(R.string.minutes, preferences.minutes)
+        val seconds = preferences.limitSeconds
+        limitButton.text = if (seconds == PausePreferences.HALF_MINUTE_SECONDS) {
+            getString(R.string.thirty_seconds)
+        } else {
+            getString(R.string.minutes, seconds / 60)
+        }
         status.setText(
             when {
                 !preferences.enabled -> R.string.monitoring_off
@@ -139,11 +144,14 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun chooseMinutes() {
+    private fun chooseLimit() {
         val field = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             hint = getString(R.string.limits_hint)
-            setText(String.format(Locale.getDefault(), "%d", preferences.minutes))
+            val seconds = preferences.limitSeconds
+            if (seconds != PausePreferences.HALF_MINUTE_SECONDS) {
+                setText(String.format(Locale.getDefault(), "%d", seconds / 60))
+            }
             selectAll()
         }
         val container = FrameLayout(this).apply {
@@ -156,6 +164,10 @@ class MainActivity : Activity() {
             .setView(container)
             .setPositiveButton(R.string.save, null)
             .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.thirty_seconds) { _, _ ->
+                preferences.limitSeconds = PausePreferences.HALF_MINUTE_SECONDS
+                refresh()
+            }
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -164,7 +176,7 @@ class MainActivity : Activity() {
                     field.error = getString(R.string.invalid_minutes)
                     return@setOnClickListener
                 }
-                preferences.minutes = minutes
+                preferences.limitSeconds = minutes * 60
                 refresh()
                 dialog.dismiss()
             }

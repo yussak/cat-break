@@ -7,6 +7,7 @@
     <string name="installed_apps_empty">選択できるアプリがありません</string>
     <string name="limit_label">連続使用の上限</string>
     <string name="minutes">%1$d 分</string>
+    <string name="thirty_seconds">30秒</string>
     <string name="limits_hint">1〜1440分</string>
     <string name="invalid_minutes">1〜1440の整数を入力してください</string>
     <string name="save">保存</string>
@@ -19,6 +20,6 @@
     <string name="settings_unavailable">設定画面を開けませんでした</string>
     <string name="pause_title">猫とひと休み</string>
     <string name="move_cat">退いてもらう</string>
-    <string name="move_cat_hint">長押しでホームに戻る</string>
+    <string name="move_cat_hint">5秒押し続けるとホームに戻ります</string>
     <string name="home_unavailable">端末のホーム操作で戻ってください</string>
 </resources>

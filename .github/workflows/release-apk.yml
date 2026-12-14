@@ -86,7 +86,7 @@ jobs:
           set -euo pipefail
           for name in KEYSTORE_BASE64 CAT_BREAK_KEYSTORE_PASSWORD CAT_BREAK_KEY_ALIAS CAT_BREAK_KEY_PASSWORD; do
             if [[ -z "${!name}" ]]; then
-              echo "::error::Register the four APK signing secrets described in the README."
+              echo "::error::Register the four APK signing secrets described in docs/apk-signing.md."
               exit 1
             fi
           done
