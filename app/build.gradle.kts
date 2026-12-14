@@ -48,5 +48,8 @@ kotlin {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.16.1")
+    testImplementation("org.robolectric:robolectric:4.16.1") {
+        // The service tests exercise window actions, not native rendering.
+        exclude(group = "org.robolectric", module = "nativeruntime-dist-compat")
+    }
 }

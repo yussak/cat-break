@@ -67,6 +67,8 @@ jobs:
 
       - name: Run tests and lint
         if: steps.version.outputs.publish == 'true'
+        env:
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug
 
       - name: Build and verify the signed APK
