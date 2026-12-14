@@ -100,9 +100,15 @@
         </LinearLayout>
 
         <Button
-            android:id="@+id/accessibility_button"
+            android:id="@+id/usage_settings_button"
             style="@style/SettingsButton"
             android:layout_marginTop="10dp"
-            android:text="@string/open_accessibility_settings" />
+            android:text="@string/open_usage_settings" />
+
+        <Button
+            android:id="@+id/overlay_settings_button"
+            style="@style/SettingsButton"
+            android:layout_marginTop="10dp"
+            android:text="@string/open_overlay_settings" />
     </LinearLayout>
 </ScrollView>

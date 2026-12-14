@@ -1,23 +1,26 @@
 package app.catpause
 
-import android.accessibilityservice.AccessibilityService
+import android.app.AppOpsManager
 import android.app.AlertDialog
 import android.app.KeyguardManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ResolveInfo
 import android.os.Looper
 import android.os.PowerManager
+import android.os.Process
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.view.accessibility.AccessibilityEvent
 import android.widget.Button
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -31,21 +34,24 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowSettings
+import org.robolectric.shadows.ShadowUsageStatsManager.EventBuilder
 import org.robolectric.shadows.ShadowWindowManagerImpl
-import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], instrumentedPackages = ["app.catpause"])
 @GraphicsMode(GraphicsMode.Mode.LEGACY)
 @LooperMode(LooperMode.Mode.PAUSED)
-class CatPauseServiceTest {
-    private lateinit var controller: ServiceController<CatPauseService>
-    private lateinit var service: CatPauseService
+class UsageMonitorServiceTest {
+    private lateinit var controller: ServiceController<UsageMonitorService>
+    private lateinit var service: UsageMonitorService
     private lateinit var preferences: PausePreferences
 
     @Before
     fun setUp() {
-        controller = Robolectric.buildService(CatPauseService::class.java).create()
+        // Robolectric starts its wall clock near zero, before the monitor's lookback window.
+        advance(30_000)
+        controller = Robolectric.buildService(UsageMonitorService::class.java).create()
         service = controller.get()
         preferences = PausePreferences(service).apply {
             setLimit(TARGET_APP.packageName, 60)
@@ -55,7 +61,11 @@ class CatPauseServiceTest {
         shadowOf(service.packageManager).addActivityIfNotPresent(OTHER_APP)
         shadowOf(service.getSystemService(PowerManager::class.java)).turnScreenOn(true)
         shadowOf(service.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
-        ReflectionHelpers.callInstanceMethod<Unit>(service, "onServiceConnected")
+        usageAccess(AppOpsManager.MODE_ALLOWED)
+        ShadowSettings.setCanDrawOverlays(true)
+        controller.startCommand(0, 1)
+        advance(0)
+        assertTrue(shadowOf(service).isLastForegroundNotificationAttached)
     }
 
     @After
@@ -64,19 +74,15 @@ class CatPauseServiceTest {
     }
 
     @Test
-    fun notificationShadePausesUntilTheTargetReturnsThenUsesTheRemainingTime() {
+    fun aPausedActivityResumesItsRemainingTime() {
         openWindow(TARGET_APP)
-        advance(20_000)
-
-        openWindow(NOTIFICATION_SHADE)
+        advance(19_000)
+        recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_PAUSED)
         advance(90_000)
         assertTrue(overlays().isEmpty())
 
         openWindow(TARGET_APP)
-        advance(39_999)
-        assertTrue(overlays().isEmpty())
-        advance(1)
-        assertEquals(1, overlays().size)
+        assertCatAfter(40_000)
     }
 
     @Test
@@ -88,10 +94,7 @@ class CatPauseServiceTest {
         assertTrue(overlays().isEmpty())
 
         openWindow(TARGET_APP)
-        advance(59_999)
-        assertTrue(overlays().isEmpty())
-        advance(1)
-        assertEquals(1, overlays().size)
+        assertCatAfter(60_000)
     }
 
     @Test
@@ -99,30 +102,46 @@ class CatPauseServiceTest {
         preferences.setLimit(TARGET_APP.packageName, 300)
         preferences.setLimit(OTHER_APP.packageName, 600)
         openWindow(TARGET_APP)
-        advance(299_999)
+        advance(299_000)
         assertTrue(overlays().isEmpty())
 
         openWindow(OTHER_APP)
-        advance(599_999)
-        assertTrue(overlays().isEmpty())
-        advance(1)
-        assertEquals(1, overlays().size)
+        assertCatAfter(600_000)
 
         openWindow(TARGET_APP)
         assertTrue(overlays().isEmpty())
-        advance(299_999)
-        assertTrue(overlays().isEmpty())
-        advance(1)
+        assertCatAfter(300_000)
+    }
+
+    @Test
+    fun aNonActivityEventDoesNotPauseTheCountdown() {
+        openWindow(TARGET_APP)
+        advance(20_000)
+        recordEvent(OTHER_APP, UsageEvents.Event.USER_INTERACTION)
+        advance(40_000)
         assertEquals(1, overlays().size)
     }
 
     @Test
-    fun aSystemToastDoesNotPauseTheCountdown() {
+    fun revokingUsageAccessRemovesTheOverlay() {
+        openWindow(TARGET_APP)
+        advance(60_000)
+        assertEquals(1, overlays().size)
+
+        usageAccess(AppOpsManager.MODE_IGNORED)
+        advance(1_000)
+        assertTrue(overlays().isEmpty())
+        assertTrue(shadowOf(service).isStoppedBySelf)
+    }
+
+    @Test
+    fun revokingOverlayAccessPreventsTheCatFromAppearing() {
         openWindow(TARGET_APP)
         advance(20_000)
-        openWindow(SYSTEM_TOAST)
-        advance(40_000)
-        assertEquals(1, overlays().size)
+
+        ShadowSettings.setCanDrawOverlays(false)
+        advance(60_000)
+        assertTrue(overlays().isEmpty())
     }
 
     @Test
@@ -135,11 +154,9 @@ class CatPauseServiceTest {
         assertTrue(overlays().isEmpty())
 
         power.turnScreenOn(true)
+        advance(0)
         openWindow(TARGET_APP)
-        advance(59_999)
-        assertTrue(overlays().isEmpty())
-        advance(1)
-        assertEquals(1, overlays().size)
+        assertCatAfter(60_000)
     }
 
     @Test
@@ -154,7 +171,7 @@ class CatPauseServiceTest {
     }
 
     @Test
-    fun aThirtySecondLimitDisplaysTheCatAtThirtySeconds() {
+    fun aThirtySecondLimitDisplaysTheCatOnTheNextPoll() {
         val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
         try {
             val limit = settings.get().findViewById<Button>(R.id.limit_button)
@@ -168,10 +185,7 @@ class CatPauseServiceTest {
         }
 
         openWindow(TARGET_APP)
-        advance(29_999)
-        assertTrue(overlays().isEmpty())
-        advance(1)
-        assertEquals(1, overlays().size)
+        assertCatAfter(30_000)
     }
 
     @Test
@@ -183,10 +197,7 @@ class CatPauseServiceTest {
             .apply()
         PausePreferences(service)
         openWindow(TARGET_APP)
-        advance(119_999)
-        assertTrue(overlays().isEmpty())
-        advance(1)
-        assertEquals(1, overlays().size)
+        assertCatAfter(120_000)
     }
 
     @Test
@@ -240,25 +251,26 @@ class CatPauseServiceTest {
         advance(4_999)
         touch(button, pressedAt, MotionEvent.ACTION_UP)
         advance(5_000)
-        assertTrue(globalActions().isEmpty())
+        assertNull(shadowOf(service).nextStartedActivity)
         assertEquals(1, overlays().size)
     }
 
     @Test
     fun holdingTheOverlayButtonRequestsHomeAndDismissesTheOverlay() {
         openWindow(TARGET_APP)
-        advance(59_999)
-        assertTrue(overlays().isEmpty())
-        advance(1)
+        assertCatAfter(60_000)
 
         val button = overlays().single().findViewById<Button>(R.id.home_button)
         val pressedAt = SystemClock.uptimeMillis()
         touch(button, pressedAt, MotionEvent.ACTION_DOWN)
         advance(4_999)
-        assertTrue(globalActions().isEmpty())
+        assertNull(shadowOf(service).nextStartedActivity)
         assertEquals(1, overlays().size)
         advance(1)
-        assertEquals(listOf(AccessibilityService.GLOBAL_ACTION_HOME), globalActions())
+        val home = shadowOf(service).nextStartedActivity
+        assertEquals(Intent.ACTION_MAIN, home.action)
+        assertTrue(home.hasCategory(Intent.CATEGORY_HOME))
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, home.flags)
         assertTrue(overlays().isEmpty())
 
         openWindow(TARGET_APP)
@@ -276,7 +288,7 @@ class CatPauseServiceTest {
         advance(4_000)
         touch(button, pressedAt, MotionEvent.ACTION_MOVE, x = -1f)
         advance(5_000)
-        assertTrue(globalActions().isEmpty())
+        assertNull(shadowOf(service).nextStartedActivity)
         assertEquals(1, overlays().size)
     }
 
@@ -289,7 +301,7 @@ class CatPauseServiceTest {
         advance(4_000)
         openWindow(OTHER_APP)
         advance(5_000)
-        assertTrue(globalActions().isEmpty())
+        assertNull(shadowOf(service).nextStartedActivity)
     }
 
     private fun touch(button: Button, pressedAt: Long, action: Int, x: Float = 1f) {
@@ -301,15 +313,32 @@ class CatPauseServiceTest {
         }
     }
 
-    private fun globalActions() =
-        shadowOf(service as AccessibilityService).globalActionsPerformed
+    private fun usageAccess(mode: Int) {
+        val ops = shadowOf(service.getSystemService(AppOpsManager::class.java))
+        ops.setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), service.packageName, mode)
+    }
 
     private fun openWindow(component: ComponentName) {
-        val event = AccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED).apply {
-            packageName = component.packageName
-            className = component.className
-        }
-        service.onAccessibilityEvent(event)
+        recordEvent(component, UsageEvents.Event.ACTIVITY_RESUMED)
+        advance(1_000)
+    }
+
+    private fun recordEvent(component: ComponentName, type: Int) {
+        // Instrumented app code uses Robolectric's uptime as its wall clock.
+        val event = EventBuilder.buildEvent()
+            .setPackage(component.packageName)
+            .setClass(component.className)
+            .setTimeStamp(SystemClock.uptimeMillis())
+            .setEventType(type)
+            .build()
+        shadowOf(service.getSystemService(UsageStatsManager::class.java)).addEvent(event)
+    }
+
+    private fun assertCatAfter(milliseconds: Long) {
+        advance(milliseconds - 1_000)
+        assertTrue(overlays().isEmpty())
+        advance(1_000)
+        assertEquals(1, overlays().size)
     }
 
     private fun advance(milliseconds: Long) {
@@ -321,15 +350,13 @@ class CatPauseServiceTest {
         val manager = Shadow.extract<ShadowWindowManagerImpl>(windows)
         return manager.views.filter {
             (it.layoutParams as? WindowManager.LayoutParams)?.type ==
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         }
     }
 
     private companion object {
         val TARGET_APP = ComponentName("example.target", "example.target.MainActivity")
         val OTHER_APP = ComponentName("example.other", "example.other.MainActivity")
-        val NOTIFICATION_SHADE = ComponentName("com.android.systemui", "android.widget.FrameLayout")
-        val SYSTEM_TOAST = ComponentName("com.android.systemui", "android.widget.Toast")
     }
 }
 

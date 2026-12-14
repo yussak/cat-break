@@ -1,7 +1,5 @@
 <resources>
     <string name="app_name">cat break</string>
-    <string name="service_summary">設定時間に達したら猫を表示します</string>
-    <string name="service_description">指定したアプリの連続使用時間を測り、設定時間に達したら猫を表示します。検知にはアプリとウィンドウの種類を使います。画面内のテキストや入力内容は読み取らず、データの送信も行いません。</string>
     <string name="target_label">対象アプリ</string>
     <string name="add_app">アプリを追加</string>
     <string name="remove_app">外す</string>
@@ -18,8 +16,11 @@
     <string name="monitoring_active">監視中</string>
     <string name="monitoring_off">監視はオフです</string>
     <string name="monitoring_needs_target">対象アプリを選んでください</string>
-    <string name="monitoring_needs_service">ユーザー補助の設定で「cat break」をオンにしてください</string>
-    <string name="open_accessibility_settings">ユーザー補助設定を開く</string>
+    <string name="monitoring_needs_usage">「使用状況へのアクセス」でcat breakを許可してください</string>
+    <string name="monitoring_needs_overlay">「他のアプリの上に表示」でcat breakを許可してください</string>
+    <string name="monitoring_start_failed">監視を開始できませんでした</string>
+    <string name="open_usage_settings">使用状況へのアクセスを設定</string>
+    <string name="open_overlay_settings">他のアプリの上に表示を設定</string>
     <string name="settings_unavailable">設定画面を開けませんでした</string>
     <string name="pause_title">猫とひと休み</string>
     <string name="move_cat">退いてもらう</string>

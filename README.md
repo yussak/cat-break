@@ -7,14 +7,14 @@
 1. Pixelで最新版の `cat-break.apk` をダウンロードし、ファイルを開いて「インストール」をタップします。[最新版APKの固定URL](https://github.com/yussak/cat-break/releases/latest/download/cat-break.apk)
 2. インストール元の許可を求められたら、表示された設定で「この提供元のアプリを許可」をオンにして戻ります。[Pixel公式ヘルプ](https://support.google.com/pixelphone/answer/7391672?hl=ja)
 3. 「cat break」の「アプリを追加」から対象アプリを選び、連続使用の上限を設定します。アプリごとに別の時間を設定できます。初期値は5分で、動作を試すときは「30秒」を選べます。
-4. 「ユーザー補助設定を開く」から「cat break」をオンにします。「制限付き設定」と表示された場合は、**設定 → アプリ → cat break → 右上の ⋮ → 制限付き設定を許可**を選び、ユーザー補助設定に戻ってオンにします。[Android公式ヘルプ](https://support.google.com/android/answer/12623953?hl=ja)
+4. 「使用状況へのアクセスを設定」と「他のアプリの上に表示を設定」を開き、それぞれの一覧で「cat break」を選んで許可します。
 5. 「cat break」で「監視中」と表示されたら、対象アプリを開きます。設定時間に達すると猫が表示されます。
 
 ## アップデートする
 
 cat break 0.1.6以降は、アプリを開くと公開リリースの最新版を確認します。新しい版が表示されたら、アプリ内の「更新する」をタップします。APKの取得と署名の確認が終わると、Androidの画面で「更新」を選べます。初回はAndroidの設定でcat breakからのインストールを許可します。
 
-旧版からの更新やPrivateリポジトリの場合は、固定URLから新しい `cat-break.apk` をスマホにダウンロードして開き、「更新」をタップします。上書き更新では設定が引き継がれ、ユーザー補助の許可も通常は維持されます。[最新版APKの固定URL](https://github.com/yussak/cat-break/releases/latest/download/cat-break.apk)
+旧版からの更新やPrivateリポジトリの場合は、固定URLから新しい `cat-break.apk` をスマホにダウンロードして開き、「更新」をタップします。上書き更新では対象アプリと上限が引き継がれます。0.1.6以前から更新したときは、cat breakを開いて「使用状況へのアクセス」と「他のアプリの上に表示」を許可します。[最新版APKの固定URL](https://github.com/yussak/cat-break/releases/latest/download/cat-break.apk)
 
 ダウンロードの公開範囲はリポジトリの公開範囲に従います。Privateリポジトリの場合は、閲覧権限のあるGitHubアカウントでスマホのブラウザにログインしてからリンクを開いてください。ダウンロードには、初回のGitHub Releaseが公開されている必要があります。
 
@@ -29,10 +29,10 @@ cat break 0.1.6以降は、アプリを開くと公開リリースの最新版�
 ## 計測の挙動
 
 - ホームや別のアプリに切り替えたとき、または画面が消灯したときに計測をリセットします。対象アプリ同士を切り替えた場合も、開いたアプリの上限で新しく計測を始めます。
-- 通知パネルを開いたことを検知すると計測を一時停止し、対象アプリに戻ったことを検知すると残り時間から再開します。たとえば上限が1分で20秒使った時点で通知パネルを開くと、戻ってから残り40秒です。
+- Androidの使用状況イベントを約1秒おきに確認します。前面アプリの一時停止が記録されると計測を止め、同じアプリに戻ると再開します。通知パネルを開いても一時停止が記録されなければ計測は続きます。
 - 計測中の時間はメモリに保持します。対象アプリ、上限時間、監視のオン・オフは端末内に保存します。
-
-対象アプリと上限は、Androidのユーザー補助がオフの間も設定・保存できます。PayPayでユーザー補助の設定変更を求められた場合は、端末のユーザー補助設定からcat breakを一時的にオフにします。[PayPay公式ヘルプ](https://paypay.ne.jp/help/c0561/)
+- 監視はcat breakを開くと始まり、Androidのバックグラウンドで続きます。端末を再起動した後は、cat breakを開くと監視を再開します。
+- 監視には「使用状況へのアクセス」と「他のアプリの上に表示」を使います。PayPayでの決済動作は実機での確認が必要です。
 
 ## ソースからビルドする
 
@@ -51,4 +51,4 @@ JDK 21、Android SDK Platform 36、Android SDK Build-Tools 35.0.0 を用意し�
 ```
 
 - JUnitで、上限到達、一時停止と再開、リセット、中断操作後の再表示防止を検証します。[UsageSessionTest.kt](app/src/test/java/app/catpause/UsageSessionTest.kt)
-- RobolectricでAndroid 16を模擬し、30秒の上限、通知パネル、別アプリへの切り替え、消灯、監視オフ、猫画面での5秒間の押下と途中での中断を検証します。端末が通知パネルの開閉イベントを実際に送るかは実機で確認します。[CatPauseServiceTest.kt](app/src/test/java/app/catpause/CatPauseServiceTest.kt)
+- RobolectricでAndroid 16を模擬し、30秒の上限、使用状況イベントによる一時停止と再開、別アプリへの切り替え、消灯、監視オフ、権限の取り消し、猫画面での5秒間の押下と途中での中断を検証します。[UsageMonitorServiceTest.kt](app/src/test/java/app/catpause/UsageMonitorServiceTest.kt)

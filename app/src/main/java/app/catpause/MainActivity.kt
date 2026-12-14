@@ -1,18 +1,17 @@
 package app.catpause
 
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
-import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
+import android.view.View
 import android.view.WindowInsets
-import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -28,6 +27,8 @@ open class MainActivity : Activity() {
     private lateinit var preferences: PausePreferences
     private lateinit var targetList: LinearLayout
     private lateinit var status: TextView
+    private lateinit var usageSettings: Button
+    private lateinit var overlaySettings: Button
     private lateinit var updateCard: UpdateCard
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,11 +63,13 @@ open class MainActivity : Activity() {
                 refresh()
             }
         }
-        findViewById<Button>(R.id.accessibility_button).setOnClickListener {
-            try {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_LONG).show()
+        usageSettings = findViewById<Button>(R.id.usage_settings_button).apply {
+            setOnClickListener { openSettings(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+        }
+        overlaySettings = findViewById<Button>(R.id.overlay_settings_button).apply {
+            setOnClickListener {
+                val app = Uri.fromParts("package", packageName, null)
+                openSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app))
             }
         }
     }
@@ -119,14 +122,43 @@ open class MainActivity : Activity() {
             }
             targetList.addView(row)
         }
-        status.setText(
-            when {
-                !preferences.enabled -> R.string.monitoring_off
-                appNames.values.none { it != null } -> R.string.monitoring_needs_target
-                !serviceEnabled() -> R.string.monitoring_needs_service
-                else -> R.string.monitoring_active
+        refreshMonitoring(appNames.values.any { it != null })
+    }
+
+    private fun refreshMonitoring(hasTargets: Boolean) {
+        val usageAllowed = hasUsageAccess()
+        val overlayAllowed = Settings.canDrawOverlays(this)
+        usageSettings.visibility = if (usageAllowed) View.GONE else View.VISIBLE
+        overlaySettings.visibility = if (overlayAllowed) View.GONE else View.VISIBLE
+
+        var message = when {
+            !preferences.enabled -> R.string.monitoring_off
+            !hasTargets -> R.string.monitoring_needs_target
+            !usageAllowed -> R.string.monitoring_needs_usage
+            !overlayAllowed -> R.string.monitoring_needs_overlay
+            else -> R.string.monitoring_active
+        }
+        val monitor = Intent(this, UsageMonitorService::class.java)
+        if (message == R.string.monitoring_active) {
+            try {
+                startForegroundService(monitor)
+            } catch (_: IllegalStateException) {
+                message = R.string.monitoring_start_failed
+            } catch (_: SecurityException) {
+                message = R.string.monitoring_start_failed
             }
-        )
+        } else {
+            stopService(monitor)
+        }
+        status.setText(message)
+    }
+
+    private fun openSettings(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun appName(packageName: String): String? {
@@ -135,17 +167,6 @@ open class MainActivity : Activity() {
             packageManager.getApplicationLabel(info).toString()
         } catch (_: PackageManager.NameNotFoundException) {
             null
-        }
-    }
-
-    private fun serviceEnabled(): Boolean {
-        val service = ComponentName(this, CatPauseService::class.java)
-        val manager = getSystemService(AccessibilityManager::class.java)
-        return manager.getEnabledAccessibilityServiceList(
-            AccessibilityServiceInfo.FEEDBACK_ALL_MASK
-        ).any {
-            val info = it.resolveInfo.serviceInfo
-            ComponentName(info.packageName, info.name) == service
         }
     }
 
