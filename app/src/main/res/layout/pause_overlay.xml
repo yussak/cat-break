@@ -38,12 +38,22 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:background="@drawable/primary_button"
+            android:clickable="false"
             android:minHeight="54dp"
             android:paddingStart="32dp"
             android:paddingEnd="32dp"
-            android:text="@string/go_home"
+            android:text="@string/move_cat"
             android:textAllCaps="false"
             android:textColor="@android:color/white"
             android:textSize="17sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="@string/move_cat_hint"
+            android:textColor="@color/muted"
+            android:textSize="14sp" />
     </LinearLayout>
 </ScrollView>

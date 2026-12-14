@@ -12,6 +12,7 @@ import android.widget.Button
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -124,14 +125,28 @@ class CatPauseServiceTest {
     }
 
     @Test
-    fun theOverlayButtonRequestsHomeAndDismissesTheOverlay() {
+    fun tappingTheOverlayButtonLeavesTheCatInPlace() {
+        openWindow(TARGET_APP)
+        advance(60_000)
+
+        val button = overlays().single().findViewById<Button>(R.id.home_button)
+        assertEquals("退いてもらう", button.text.toString())
+        assertFalse(button.isClickable)
+        assertFalse(button.performClick())
+        assertTrue(shadowOf(service as AccessibilityService).globalActionsPerformed.isEmpty())
+        assertEquals(1, overlays().size)
+    }
+
+    @Test
+    fun holdingTheOverlayButtonRequestsHomeAndDismissesTheOverlay() {
         openWindow(TARGET_APP)
         advance(59_999)
         assertTrue(overlays().isEmpty())
         advance(1)
 
         val button = overlays().single().findViewById<Button>(R.id.home_button)
-        assertTrue(button.performClick())
+        assertTrue(button.isLongClickable)
+        assertTrue(button.performLongClick())
         assertEquals(
             listOf(AccessibilityService.GLOBAL_ACTION_HOME),
             shadowOf(service as AccessibilityService).globalActionsPerformed

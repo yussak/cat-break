@@ -1,6 +1,6 @@
 # cat break
 
-選んだアプリを設定時間まで連続で使うと、猫の画面を表示する個人用Androidアプリです。「ホームに戻る」を押すと利用を中断できます。Android 10以降に対応します。
+選んだアプリを設定時間まで連続で使うと、猫の画面を表示する個人用Androidアプリです。猫の画面の「退いてもらう」を長押しすると、ホームに戻って利用を中断できます。Android 10以降に対応します。
 
 ## スマホだけでインストールする
 
@@ -39,4 +39,4 @@ JDK 21、Android SDK Platform 36、Android SDK Build-Tools 35.0.0 を用意し�
 ```
 
 - JUnitで、上限到達、一時停止と再開、リセット、中断操作後の再表示防止を検証します。[UsageSessionTest.kt](app/src/test/java/app/catpause/UsageSessionTest.kt)
-- RobolectricでAndroid 16を模擬し、通知パネル、別アプリへの切り替え、消灯、監視オフ、猫画面からホームに戻る操作を検証します。端末が通知パネルの開閉イベントを実際に送るかは実機で確認します。[CatPauseServiceTest.kt](app/src/test/java/app/catpause/CatPauseServiceTest.kt)
+- RobolectricでAndroid 16を模擬し、通知パネル、別アプリへの切り替え、消灯、監視オフ、猫画面のボタンのタップと長押しを検証します。端末が通知パネルの開閉イベントを実際に送るかは実機で確認します。[CatPauseServiceTest.kt](app/src/test/java/app/catpause/CatPauseServiceTest.kt)

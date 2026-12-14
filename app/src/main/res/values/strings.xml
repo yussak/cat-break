@@ -18,6 +18,7 @@
     <string name="open_accessibility_settings">ユーザー補助設定を開く</string>
     <string name="settings_unavailable">設定画面を開けませんでした</string>
     <string name="pause_title">猫とひと休み</string>
-    <string name="go_home">ホームに戻る</string>
+    <string name="move_cat">退いてもらう</string>
+    <string name="move_cat_hint">長押しでホームに戻る</string>
     <string name="home_unavailable">端末のホーム操作で戻ってください</string>
 </resources>

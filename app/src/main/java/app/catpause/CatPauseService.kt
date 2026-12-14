@@ -134,11 +134,12 @@ class CatPauseService : AccessibilityService() {
         @SuppressLint("InflateParams")
         val view = LayoutInflater.from(theme).inflate(R.layout.pause_overlay, null)
         view.accessibilityPaneTitle = getString(R.string.pause_title)
-        view.findViewById<Button>(R.id.home_button).setOnClickListener {
+        view.findViewById<Button>(R.id.home_button).setOnLongClickListener {
             val sent = performGlobalAction(GLOBAL_ACTION_HOME)
             session.acknowledgeInterruption()
             removeOverlay()
             if (!sent) Toast.makeText(this, R.string.home_unavailable, Toast.LENGTH_LONG).show()
+            true
         }
 
         val params = WindowManager.LayoutParams(
