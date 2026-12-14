@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.2.21"
 }
 
+val releaseKeystore = providers.environmentVariable("CAT_BREAK_KEYSTORE").orNull
+
 android {
     namespace = "app.catpause"
     compileSdk = 36
@@ -11,8 +13,20 @@ android {
         applicationId = "app.catpause"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = providers.gradleProperty("catBreakVersionCode").map { it.toInt() }.getOrElse(3)
+        versionName = providers.gradleProperty("catBreakVersionName").getOrElse("0.1.2")
+    }
+
+    if (releaseKeystore != null) {
+        val distributionSigning = signingConfigs.create("distribution") {
+            storeFile = file(releaseKeystore)
+            storePassword = providers.environmentVariable("CAT_BREAK_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("CAT_BREAK_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("CAT_BREAK_KEY_PASSWORD").get()
+        }
+        buildTypes.named("release") {
+            signingConfig = distributionSigning
+        }
     }
 
     compileOptions {
