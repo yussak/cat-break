@@ -8,6 +8,8 @@
     <string name="app_limit_title">%1$sの連続使用の上限</string>
     <string name="app_limit_row">%1$s · %2$s</string>
     <string name="minutes">%1$d 分</string>
+    <string name="seconds">%1$d秒</string>
+    <string name="debug_five_seconds">動作確認用の5秒</string>
     <string name="thirty_seconds">30秒</string>
     <string name="limits_hint">1〜1440分</string>
     <string name="invalid_minutes">1〜1440の整数を入力してください</string>

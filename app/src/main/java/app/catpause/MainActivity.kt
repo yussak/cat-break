@@ -9,12 +9,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.text.InputType
 import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
@@ -103,8 +101,8 @@ open class MainActivity : Activity() {
         for (app in sortedApps) {
             val label = appNames[app] ?: app
             val seconds = limits.getValue(app)
-            val duration = if (seconds == PausePreferences.HALF_MINUTE_SECONDS) {
-                getString(R.string.thirty_seconds)
+            val duration = if (seconds < 60) {
+                getString(R.string.seconds, seconds)
             } else {
                 getString(R.string.minutes, seconds / 60)
             }
@@ -203,23 +201,17 @@ open class MainActivity : Activity() {
     }
 
     private fun chooseLimit(app: String, label: String) {
-        val field = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            hint = getString(R.string.limits_hint)
+        val content = layoutInflater.inflate(R.layout.limit_dialog, null)
+        val field = content.findViewById<EditText>(R.id.limit_minutes).apply {
             val seconds = preferences.limitFor(app) ?: PausePreferences.DEFAULT_LIMIT_SECONDS
-            if (seconds != PausePreferences.HALF_MINUTE_SECONDS) {
+            if (seconds >= 60) {
                 setText(String.format(Locale.getDefault(), "%d", seconds / 60))
             }
             selectAll()
         }
-        val container = FrameLayout(this).apply {
-            val padding = (24 * resources.displayMetrics.density).toInt()
-            setPadding(padding, 0, padding, 0)
-            addView(field)
-        }
         val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.app_limit_title, label))
-            .setView(container)
+            .setView(content)
             .setPositiveButton(R.string.save, null)
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.thirty_seconds) { _, _ ->
@@ -227,6 +219,11 @@ open class MainActivity : Activity() {
                 refresh()
             }
             .create()
+        content.findViewById<Button>(R.id.five_second_limit).setOnClickListener {
+            preferences.setLimit(app, PausePreferences.DEBUG_LIMIT_SECONDS)
+            refresh()
+            dialog.dismiss()
+        }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val minutes = field.text.toString().toIntOrNull()

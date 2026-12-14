@@ -189,6 +189,24 @@ class UsageMonitorServiceTest {
     }
 
     @Test
+    fun aFiveSecondLimitPersistsAndDisplaysTheCatOnTheNextPoll() {
+        val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
+        try {
+            val activity = settings.get()
+            activity.findViewById<Button>(R.id.limit_button).performClick()
+            ShadowAlertDialog.getLatestAlertDialog()
+                .findViewById<Button>(R.id.five_second_limit).performClick()
+            assertEquals(5, PausePreferences(service).limitFor(TARGET_APP.packageName))
+            assertTrue(activity.findViewById<Button>(R.id.limit_button).text.toString().endsWith("5秒"))
+        } finally {
+            settings.pause().stop().destroy()
+        }
+
+        openWindow(TARGET_APP)
+        assertCatAfter(5_000)
+    }
+
+    @Test
     fun aMinuteLimitFromAnOlderVersionKeepsItsDuration() {
         preferences.removeLimit(TARGET_APP.packageName)
         preferences.storage.edit()

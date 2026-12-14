@@ -46,6 +46,7 @@ internal class PausePreferences(context: Context) {
 
     companion object {
         private const val LIMIT_PREFIX = "app_limit:"
+        const val DEBUG_LIMIT_SECONDS = 5
         const val DEFAULT_LIMIT_SECONDS = 5 * 60
         const val HALF_MINUTE_SECONDS = 30
         const val MIN_MINUTES = 1
