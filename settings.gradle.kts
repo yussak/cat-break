@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CatPause"
+rootProject.name = "cat-break"
 include(":app")
