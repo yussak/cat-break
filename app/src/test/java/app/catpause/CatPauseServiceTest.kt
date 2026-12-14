@@ -155,7 +155,7 @@ class CatPauseServiceTest {
 
     @Test
     fun aThirtySecondLimitDisplaysTheCatAtThirtySeconds() {
-        val settings = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
         try {
             val limit = settings.get().findViewById<Button>(R.id.limit_button)
             limit.performClick()
@@ -208,7 +208,7 @@ class CatPauseServiceTest {
         shadowOf(service.packageManager).addResolveInfoForIntent(launcher, ResolveInfo().apply {
             activityInfo = activity
         })
-        val settings = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
         try {
             settings.get().findViewById<Button>(R.id.target_button).performClick()
             val list = ShadowAlertDialog.getLatestAlertDialog().listView
@@ -330,5 +330,13 @@ class CatPauseServiceTest {
         val OTHER_APP = ComponentName("example.other", "example.other.MainActivity")
         val NOTIFICATION_SHADE = ComponentName("com.android.systemui", "android.widget.FrameLayout")
         val SYSTEM_TOAST = ComponentName("com.android.systemui", "android.widget.Toast")
+    }
+}
+
+class OfflineSettingsActivity : MainActivity() {
+    internal override fun createUpdateSource(): AppUpdateSource = object : AppUpdateSource {
+        override fun latest(): AppRelease? = null
+
+        override fun download(release: AppRelease): java.io.File = error("No update is available")
     }
 }

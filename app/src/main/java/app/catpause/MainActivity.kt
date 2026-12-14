@@ -24,15 +24,17 @@ import android.widget.Toast
 import java.text.Collator
 import java.util.Locale
 
-class MainActivity : Activity() {
+open class MainActivity : Activity() {
     private lateinit var preferences: PausePreferences
     private lateinit var targetList: LinearLayout
     private lateinit var status: TextView
+    private lateinit var updateCard: UpdateCard
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         preferences = PausePreferences(this)
         setContentView(R.layout.settings)
+        updateCard = UpdateCard(this, createUpdateSource())
 
         val root = findViewById<ScrollView>(R.id.settings_root)
         if (Build.VERSION.SDK_INT >= 30) {
@@ -72,7 +74,20 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refresh()
+        updateCard.onResume()
     }
+
+    override fun onPause() {
+        updateCard.onPause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        updateCard.close()
+        super.onDestroy()
+    }
+
+    internal open fun createUpdateSource(): AppUpdateSource = GitHubUpdates(applicationContext)
 
     private fun refresh() {
         val limits = preferences.appLimits

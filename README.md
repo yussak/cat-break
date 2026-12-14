@@ -12,7 +12,9 @@
 
 ## アップデートする
 
-固定URLから新しい `cat-break.apk` をスマホにダウンロードします。今のアプリを入れたままAPKを開き、「更新」をタップします。上書き更新では設定が引き継がれ、ユーザー補助の許可も通常は維持されます。更新後は「cat break」を開き、「監視中」と表示されることを確認してください。[最新版APKの固定URL](https://github.com/yussak/cat-break/releases/latest/download/cat-break.apk)
+cat break 0.1.6以降は、アプリを開くと公開リリースの最新版を確認します。新しい版が表示されたら、アプリ内の「更新する」をタップします。APKの取得と署名の確認が終わると、Androidの画面で「更新」を選べます。初回はAndroidの設定でcat breakからのインストールを許可します。
+
+旧版からの更新やPrivateリポジトリの場合は、固定URLから新しい `cat-break.apk` をスマホにダウンロードして開き、「更新」をタップします。上書き更新では設定が引き継がれ、ユーザー補助の許可も通常は維持されます。[最新版APKの固定URL](https://github.com/yussak/cat-break/releases/latest/download/cat-break.apk)
 
 ダウンロードの公開範囲はリポジトリの公開範囲に従います。Privateリポジトリの場合は、閲覧権限のあるGitHubアカウントでスマホのブラウザにログインしてからリンクを開いてください。ダウンロードには、初回のGitHub Releaseが公開されている必要があります。
 
