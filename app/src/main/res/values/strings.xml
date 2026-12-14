@@ -3,9 +3,12 @@
     <string name="service_summary">設定時間に達したら猫を表示します</string>
     <string name="service_description">指定したアプリの連続使用時間を測り、設定時間に達したら猫を表示します。検知にはアプリとウィンドウの種類を使います。画面内のテキストや入力内容は読み取らず、データの送信も行いません。</string>
     <string name="target_label">対象アプリ</string>
-    <string name="choose_app">アプリを選ぶ</string>
+    <string name="add_app">アプリを追加</string>
+    <string name="remove_app">外す</string>
+    <string name="remove_app_description">%1$sを対象から外す</string>
     <string name="installed_apps_empty">選択できるアプリがありません</string>
-    <string name="limit_label">連続使用の上限</string>
+    <string name="app_limit_title">%1$sの連続使用の上限</string>
+    <string name="app_limit_row">%1$s · %2$s</string>
     <string name="minutes">%1$d 分</string>
     <string name="thirty_seconds">30秒</string>
     <string name="limits_hint">1〜1440分</string>

@@ -34,6 +34,7 @@ class CatPauseService : AccessibilityService() {
     private lateinit var windows: WindowManager
     private var connected = false
     private var homePackage: String? = null
+    private var activeTarget: String? = null
     private var overlay: View? = null
 
     private val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
@@ -64,7 +65,6 @@ class CatPauseService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (!connected || !preferences.enabled) return
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        val target = preferences.target ?: return
         val source = event.packageName?.toString() ?: return
         val windowClass = event.className?.toString() ?: return
 
@@ -82,14 +82,21 @@ class CatPauseService : AccessibilityService() {
             removeOverlay()
             return
         }
-        if (source == homePackage || (source != target && isActivity(source, windowClass))) {
+        if (source == homePackage) {
             resetSession()
             return
         }
-        if (source == target && isActivity(source, windowClass)) {
-            session.enter(now)
-            checkDeadline()
+        val limit = preferences.limitFor(source)
+        if (limit == null && activeTarget == null) return
+        if (!isActivity(source, windowClass)) return
+
+        if (source != activeTarget) {
+            resetSession()
+            if (limit == null) return
+            activeTarget = source
         }
+        session.enter(now)
+        checkDeadline()
     }
 
     private fun isActivity(source: String, className: String): Boolean {
@@ -115,10 +122,8 @@ class CatPauseService : AccessibilityService() {
             resetSession()
             return
         }
-        val remaining = session.remaining(
-            SystemClock.elapsedRealtime(),
-            preferences.limitSeconds * 1_000L
-        ) ?: return
+        val limit = activeTarget?.let(preferences::limitFor) ?: return
+        val remaining = session.remaining(SystemClock.elapsedRealtime(), limit * 1_000L) ?: return
         if (remaining > 0L) {
             handler.postDelayed(deadline, remaining)
         } else {
@@ -174,6 +179,7 @@ class CatPauseService : AccessibilityService() {
     private fun resetSession() {
         handler.removeCallbacks(deadline)
         session.reset()
+        activeTarget = null
         removeOverlay()
     }
 

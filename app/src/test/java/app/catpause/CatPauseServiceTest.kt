@@ -4,6 +4,8 @@ import android.accessibilityservice.AccessibilityService
 import android.app.AlertDialog
 import android.app.KeyguardManager
 import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.ResolveInfo
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
@@ -46,8 +48,7 @@ class CatPauseServiceTest {
         controller = Robolectric.buildService(CatPauseService::class.java).create()
         service = controller.get()
         preferences = PausePreferences(service).apply {
-            target = TARGET_APP.packageName
-            limitSeconds = 60
+            setLimit(TARGET_APP.packageName, 60)
             enabled = true
         }
         shadowOf(service.packageManager).addActivityIfNotPresent(TARGET_APP)
@@ -88,6 +89,28 @@ class CatPauseServiceTest {
 
         openWindow(TARGET_APP)
         advance(59_999)
+        assertTrue(overlays().isEmpty())
+        advance(1)
+        assertEquals(1, overlays().size)
+    }
+
+    @Test
+    fun eachMonitoredAppUsesItsOwnUninterruptedTimeLimit() {
+        preferences.setLimit(TARGET_APP.packageName, 300)
+        preferences.setLimit(OTHER_APP.packageName, 600)
+        openWindow(TARGET_APP)
+        advance(299_999)
+        assertTrue(overlays().isEmpty())
+
+        openWindow(OTHER_APP)
+        advance(599_999)
+        assertTrue(overlays().isEmpty())
+        advance(1)
+        assertEquals(1, overlays().size)
+
+        openWindow(TARGET_APP)
+        assertTrue(overlays().isEmpty())
+        advance(299_999)
         assertTrue(overlays().isEmpty())
         advance(1)
         assertEquals(1, overlays().size)
@@ -138,7 +161,8 @@ class CatPauseServiceTest {
             limit.performClick()
             ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
             shadowOf(Looper.getMainLooper()).idle()
-            assertEquals("30秒", limit.text.toString())
+            val updatedLimit = settings.get().findViewById<Button>(R.id.limit_button)
+            assertTrue(updatedLimit.text.toString().endsWith("30秒"))
         } finally {
             settings.pause().stop().destroy()
         }
@@ -152,12 +176,54 @@ class CatPauseServiceTest {
 
     @Test
     fun aMinuteLimitFromAnOlderVersionKeepsItsDuration() {
-        preferences.storage.edit().remove("limit_seconds").putInt("minutes", 2).apply()
+        preferences.removeLimit(TARGET_APP.packageName)
+        preferences.storage.edit()
+            .putString("target", TARGET_APP.packageName)
+            .putInt("minutes", 2)
+            .apply()
+        PausePreferences(service)
         openWindow(TARGET_APP)
         advance(119_999)
         assertTrue(overlays().isEmpty())
         advance(1)
         assertEquals(1, overlays().size)
+    }
+
+    @Test
+    fun removingAMigratedThirtySecondLimitKeepsItRemoved() {
+        preferences.removeLimit(TARGET_APP.packageName)
+        preferences.storage.edit()
+            .putString("target", TARGET_APP.packageName)
+            .putInt("limit_seconds", 30)
+            .apply()
+        assertEquals(mapOf(TARGET_APP.packageName to 30), PausePreferences(service).appLimits)
+        preferences.removeLimit(TARGET_APP.packageName)
+        assertTrue(PausePreferences(service).appLimits.isEmpty())
+    }
+
+    @Test
+    fun addingAnotherAppInSettingsKeepsTheFirstLimit() {
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val activity = service.packageManager.getActivityInfo(OTHER_APP, 0)
+        shadowOf(service.packageManager).addResolveInfoForIntent(launcher, ResolveInfo().apply {
+            activityInfo = activity
+        })
+        val settings = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            settings.get().findViewById<Button>(R.id.target_button).performClick()
+            val list = ShadowAlertDialog.getLatestAlertDialog().listView
+            assertEquals(1, list.adapter.count)
+            list.performItemClick(null, 0, list.adapter.getItemId(0))
+            shadowOf(Looper.getMainLooper()).idle()
+            val limitDialog = ShadowAlertDialog.getLatestAlertDialog()
+            limitDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            assertEquals(
+                mapOf(TARGET_APP.packageName to 60, OTHER_APP.packageName to 300),
+                preferences.appLimits
+            )
+        } finally {
+            settings.pause().stop().destroy()
+        }
     }
 
     @Test

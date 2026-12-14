@@ -43,25 +43,16 @@
                 style="@style/SettingsLabel"
                 android:text="@string/target_label" />
 
+            <LinearLayout
+                android:id="@+id/target_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
             <Button
                 android:id="@+id/target_button"
                 style="@style/SettingsButton"
-                android:text="@string/choose_app" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:background="@color/line" />
-
-            <TextView
-                style="@style/SettingsLabel"
-                android:text="@string/limit_label" />
-
-            <Button
-                android:id="@+id/limit_button"
-                style="@style/SettingsButton" />
+                android:text="@string/add_app" />
         </LinearLayout>
 
         <LinearLayout

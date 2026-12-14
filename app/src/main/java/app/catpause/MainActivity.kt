@@ -16,6 +16,7 @@ import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
@@ -25,8 +26,7 @@ import java.util.Locale
 
 class MainActivity : Activity() {
     private lateinit var preferences: PausePreferences
-    private lateinit var targetButton: Button
-    private lateinit var limitButton: Button
+    private lateinit var targetList: LinearLayout
     private lateinit var status: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,10 +49,8 @@ class MainActivity : Activity() {
             }
         }
 
-        targetButton = findViewById(R.id.target_button)
-        targetButton.setOnClickListener { chooseTarget() }
-        limitButton = findViewById(R.id.limit_button)
-        limitButton.setOnClickListener { chooseLimit() }
+        targetList = findViewById(R.id.target_list)
+        findViewById<Button>(R.id.target_button).setOnClickListener { addTarget() }
         status = findViewById(R.id.monitoring_status)
 
         findViewById<Switch>(R.id.monitoring_switch).apply {
@@ -77,29 +75,52 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        val target = preferences.target?.let { packageName ->
-            try {
-                val info = packageManager.getApplicationInfo(packageName, 0)
-                packageManager.getApplicationLabel(info).toString()
-            } catch (_: PackageManager.NameNotFoundException) {
-                null
-            }
+        val limits = preferences.appLimits
+        val appNames = limits.keys.associateWith(::appName)
+        val collator = Collator.getInstance()
+        val sortedApps = limits.keys.sortedWith { a, b ->
+            collator.compare(appNames[a] ?: a, appNames[b] ?: b)
         }
-        targetButton.text = target ?: getString(R.string.choose_app)
-        val seconds = preferences.limitSeconds
-        limitButton.text = if (seconds == PausePreferences.HALF_MINUTE_SECONDS) {
-            getString(R.string.thirty_seconds)
-        } else {
-            getString(R.string.minutes, seconds / 60)
+        targetList.removeAllViews()
+        for (app in sortedApps) {
+            val label = appNames[app] ?: app
+            val seconds = limits.getValue(app)
+            val duration = if (seconds == PausePreferences.HALF_MINUTE_SECONDS) {
+                getString(R.string.thirty_seconds)
+            } else {
+                getString(R.string.minutes, seconds / 60)
+            }
+            val row = layoutInflater.inflate(R.layout.app_limit_row, targetList, false)
+            row.findViewById<Button>(R.id.limit_button).apply {
+                text = getString(R.string.app_limit_row, label, duration)
+                setOnClickListener { chooseLimit(app, label) }
+            }
+            row.findViewById<Button>(R.id.remove_target_button).apply {
+                contentDescription = getString(R.string.remove_app_description, label)
+                setOnClickListener {
+                    preferences.removeLimit(app)
+                    refresh()
+                }
+            }
+            targetList.addView(row)
         }
         status.setText(
             when {
                 !preferences.enabled -> R.string.monitoring_off
-                target == null -> R.string.monitoring_needs_target
+                appNames.values.none { it != null } -> R.string.monitoring_needs_target
                 !serviceEnabled() -> R.string.monitoring_needs_service
                 else -> R.string.monitoring_active
             }
         )
+    }
+
+    private fun appName(packageName: String): String? {
+        return try {
+            val info = packageManager.getApplicationInfo(packageName, 0)
+            packageManager.getApplicationLabel(info).toString()
+        } catch (_: PackageManager.NameNotFoundException) {
+            null
+        }
     }
 
     private fun serviceEnabled(): Boolean {
@@ -113,13 +134,14 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun chooseTarget() {
+    private fun addTarget() {
         val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val home = packageManager.defaultHomePackage()
+        val configured = preferences.appLimits.keys
         val collator = Collator.getInstance()
         val apps = packageManager.queryIntentActivities(launcherIntent, 0)
             .map { it.activityInfo.applicationInfo }
-            .filter { it.packageName != packageName && it.packageName != home }
+            .filter { it.packageName != packageName && it.packageName != home && it.packageName !in configured }
             .distinctBy { it.packageName }
             .map { it.packageName to packageManager.getApplicationLabel(it).toString() }
             .sortedWith { a, b -> collator.compare(a.second, b.second) }
@@ -134,21 +156,21 @@ class MainActivity : Activity() {
             if (labelCounts.getValue(label) > 1) "$label ($id)" else label
         }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle(R.string.target_label)
-            .setSingleChoiceItems(labels, apps.indexOfFirst { it.first == preferences.target }) { dialog, index ->
-                preferences.target = apps[index].first
-                refresh()
+            .setTitle(R.string.add_app)
+            .setItems(labels) { dialog, index ->
+                val (app, label) = apps[index]
                 dialog.dismiss()
+                chooseLimit(app, label)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
-    private fun chooseLimit() {
+    private fun chooseLimit(app: String, label: String) {
         val field = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             hint = getString(R.string.limits_hint)
-            val seconds = preferences.limitSeconds
+            val seconds = preferences.limitFor(app) ?: PausePreferences.DEFAULT_LIMIT_SECONDS
             if (seconds != PausePreferences.HALF_MINUTE_SECONDS) {
                 setText(String.format(Locale.getDefault(), "%d", seconds / 60))
             }
@@ -160,12 +182,12 @@ class MainActivity : Activity() {
             addView(field)
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.limit_label)
+            .setTitle(getString(R.string.app_limit_title, label))
             .setView(container)
             .setPositiveButton(R.string.save, null)
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.thirty_seconds) { _, _ ->
-                preferences.limitSeconds = PausePreferences.HALF_MINUTE_SECONDS
+                preferences.setLimit(app, PausePreferences.HALF_MINUTE_SECONDS)
                 refresh()
             }
             .create()
@@ -176,7 +198,7 @@ class MainActivity : Activity() {
                     field.error = getString(R.string.invalid_minutes)
                     return@setOnClickListener
                 }
-                preferences.limitSeconds = minutes * 60
+                preferences.setLimit(app, minutes * 60)
                 refresh()
                 dialog.dismiss()
             }
