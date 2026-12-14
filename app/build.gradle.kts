@@ -15,6 +15,7 @@ android {
         targetSdk = 36
         versionCode = providers.gradleProperty("catBreakVersionCode").map { it.toInt() }.getOrElse(3)
         versionName = providers.gradleProperty("catBreakVersionName").getOrElse("0.1.2")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     if (releaseKeystore != null) {
@@ -48,6 +49,8 @@ kotlin {
 
 dependencies {
     implementation("androidx.core:core:1.16.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1") {
         // The service tests exercise window actions, not native rendering.

@@ -10,7 +10,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
-import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -35,7 +34,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
-import android.widget.Toast
 import kotlin.math.abs
 
 class UsageMonitorService : Service() {
@@ -226,20 +224,9 @@ class UsageMonitorService : Service() {
         @SuppressLint("InflateParams")
         val view = LayoutInflater.from(theme).inflate(R.layout.pause_overlay, null)
         view.accessibilityPaneTitle = getString(R.string.pause_title)
-        view.findViewById<HoldButton>(R.id.home_button).onConfirmed = {
+        view.findViewById<HoldButton>(R.id.move_cat_button).onConfirmed = {
             session.acknowledgeInterruption()
-            try {
-                startActivity(
-                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(this, R.string.home_unavailable, Toast.LENGTH_LONG).show()
-            } catch (_: SecurityException) {
-                Toast.makeText(this, R.string.home_unavailable, Toast.LENGTH_LONG).show()
-            } finally {
-                removeOverlay()
-            }
+            removeOverlay()
         }
 
         val params = WindowManager.LayoutParams(

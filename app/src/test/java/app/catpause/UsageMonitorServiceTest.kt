@@ -242,7 +242,7 @@ class UsageMonitorServiceTest {
         openWindow(TARGET_APP)
         advance(60_000)
 
-        val button = overlays().single().findViewById<Button>(R.id.home_button)
+        val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
         assertEquals("退いてもらう", button.text.toString())
         assertFalse(button.isClickable)
         assertFalse(button.performClick())
@@ -256,33 +256,34 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun holdingTheOverlayButtonRequestsHomeAndDismissesTheOverlay() {
+    fun holdingTheOverlayButtonDismissesTheCatForTheCurrentSession() {
         openWindow(TARGET_APP)
         assertCatAfter(60_000)
 
-        val button = overlays().single().findViewById<Button>(R.id.home_button)
+        val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
         val pressedAt = SystemClock.uptimeMillis()
         touch(button, pressedAt, MotionEvent.ACTION_DOWN)
         advance(4_999)
         assertNull(shadowOf(service).nextStartedActivity)
         assertEquals(1, overlays().size)
         advance(1)
-        val home = shadowOf(service).nextStartedActivity
-        assertEquals(Intent.ACTION_MAIN, home.action)
-        assertTrue(home.hasCategory(Intent.CATEGORY_HOME))
-        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, home.flags)
+        assertNull(shadowOf(service).nextStartedActivity)
         assertTrue(overlays().isEmpty())
 
         openWindow(TARGET_APP)
         advance(60_000)
         assertTrue(overlays().isEmpty())
+
+        openWindow(OTHER_APP)
+        openWindow(TARGET_APP)
+        assertCatAfter(60_000)
     }
 
     @Test
     fun movingOffTheButtonCancelsTheHold() {
         openWindow(TARGET_APP)
         advance(60_000)
-        val button = overlays().single().findViewById<Button>(R.id.home_button)
+        val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
         val pressedAt = SystemClock.uptimeMillis()
         touch(button, pressedAt, MotionEvent.ACTION_DOWN)
         advance(4_000)
@@ -296,7 +297,7 @@ class UsageMonitorServiceTest {
     fun leavingTheOverlayCancelsAnInProgressHold() {
         openWindow(TARGET_APP)
         advance(60_000)
-        val button = overlays().single().findViewById<Button>(R.id.home_button)
+        val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
         touch(button, SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN)
         advance(4_000)
         openWindow(OTHER_APP)
