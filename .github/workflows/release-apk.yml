@@ -1,0 +1,133 @@
+name: Release APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cat-break-release
+  queue: max
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Set release version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The initial GitHub Release uses versionCode 4.
+          code=$((4 + GITHUB_RUN_NUMBER))
+          name="0.1.$((code - 1))"
+          tag="apk-$code"
+
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft == false) | .tag_name')
+          highest=$(printf '%s\n' "$tags" | sed -nE 's/^apk-([1-9][0-9]*)$/\1/p' | sort -n | tail -n 1)
+          if (( code <= ${highest:-0} )); then
+            echo "APK version $code has already been published or superseded."
+            exit 0
+          fi
+
+          {
+            echo "publish=true"
+            echo "code=$code"
+            echo "name=$name"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check out the commit
+        if: steps.version.outputs.publish == 'true'
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcf5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        if: steps.version.outputs.publish == 'true'
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Install Android SDK components
+        if: steps.version.outputs.publish == 'true'
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+
+      - name: Run tests and lint
+        if: steps.version.outputs.publish == 'true'
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug
+
+      - name: Build and verify the signed APK
+        if: steps.version.outputs.publish == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 }}
+          CAT_BREAK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+          CAT_BREAK_KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS }}
+          CAT_BREAK_KEY_PASSWORD: ${{ secrets.APK_KEY_PASSWORD }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          # Public fingerprint of the key used for the original APKs.
+          EXPECTED_SIGNER: 65dc504a8cbdc031ddec608eccf7dcfece77631fea4097bf00d42be66caf3002
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 CAT_BREAK_KEYSTORE_PASSWORD CAT_BREAK_KEY_ALIAS CAT_BREAK_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Register the four APK signing secrets described in the README."
+              exit 1
+            fi
+          done
+
+          umask 077
+          CAT_BREAK_KEYSTORE=$(mktemp "$RUNNER_TEMP/cat-break-signing.XXXXXX")
+          export CAT_BREAK_KEYSTORE
+          trap 'rm -f -- "$CAT_BREAK_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$CAT_BREAK_KEYSTORE"
+          unset KEYSTORE_BASE64
+
+          ./gradlew --no-daemon :app:assembleRelease \
+            "-PcatBreakVersionCode=$VERSION_CODE" "-PcatBreakVersionName=$VERSION_NAME"
+
+          apk=app/build/outputs/apk/release/app-release.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          certificate=$("$tools/apksigner" verify --print-certs "$apk" |
+            awk -F': ' '/^Signer #1 certificate SHA-256 digest:/ { print $2 }')
+          if [[ "$certificate" != "$EXPECTED_SIGNER" ]]; then
+            echo "::error::The release signer differs from the existing cat break APKs."
+            exit 1
+          fi
+          badging=$("$tools/aapt" dump badging "$apk")
+          if [[ "$badging" != *"package: name='app.catpause' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'"* ]]; then
+            echo "::error::Unexpected APK application ID or version."
+            exit 1
+          fi
+          cp "$apk" "$RUNNER_TEMP/cat-break.apk"
+
+      - name: Publish the APK on GitHub Releases
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/cat-break.apk"
+          notes="$RUNNER_TEMP/cat-break-release-notes.md"
+          printf 'Android用APKです。端末で開き「更新」をタップします。\n\nコミット `%s`\n' "$GITHUB_SHA" > "$notes"
+
+          existing=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null || true)
+          if [[ "$existing" == true ]]; then
+            gh release upload "$RELEASE_TAG" "$apk" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          elif [[ "$existing" != false ]]; then
+            gh release create "$RELEASE_TAG" "$apk" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "cat break $VERSION_NAME" --notes-file "$notes" --latest
+          fi
