@@ -1,4 +1,7 @@
 pluginManagement {
+    plugins {
+        id("com.android.application") version "8.13.2"
+    }
     repositories {
         google()
         mavenCentral()
@@ -15,4 +18,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "cat-break"
-include(":app")
+include(":app", ":e2e-target")

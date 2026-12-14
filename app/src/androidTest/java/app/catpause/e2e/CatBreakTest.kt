@@ -72,15 +72,14 @@ class CatBreakTest {
     }
 
     private fun openTarget(freshTask: Boolean = false) {
-        val component = "$TARGET_PACKAGE/${TargetActivity::class.java.name}"
-        val flags = if (freshTask) "--activity-new-task --activity-clear-task" else ""
-        val start = device.executeShellCommand("am start -W $flags -n $component")
-        assertTrue(start, start.contains("Status: ok"))
+        val flags = if (freshTask) "0x10008000" else "0x10000000"
+        val start = device.executeShellCommand("am start -W -f $flags -n $TARGET_PACKAGE/app.catpause.e2e.TargetActivity 2>&1")
+        assertTrue("Could not open the test app: $start", start.contains("Status: ok"))
         requireObject(By.pkg(TARGET_PACKAGE).textStartsWith("Test count: "))
     }
 
     private fun counter(value: Int): UiObject2 =
-        requireObject(By.pkg(TARGET_PACKAGE).text(TargetActivity.counterText(value)))
+        requireObject(By.pkg(TARGET_PACKAGE).text("Test count: $value"))
 
     private fun holdCat(milliseconds: Int) {
         val center = requireObject(catButton).visibleCenter
@@ -99,7 +98,7 @@ class CatBreakTest {
 
     private companion object {
         const val APP = "app.catpause"
-        const val TARGET_PACKAGE = "app.catpause.test"
+        const val TARGET_PACKAGE = "app.catpause.e2e.target"
         const val TARGET_LABEL = "Cat Break E2E Target"
         const val UI_TIMEOUT = 8_000L
     }

@@ -6,7 +6,6 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.FrameLayout;
 
-// Runs in the test APK's own process and uses only framework classes.
 public final class TargetActivity extends Activity {
     private int count;
 
@@ -14,6 +13,7 @@ public final class TargetActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Button counter = new Button(this);
+        counter.setAllCaps(false);
         counter.setText(counterText(count));
         counter.setOnClickListener(view -> {
             count++;

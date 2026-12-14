@@ -54,4 +54,11 @@ JDK 21、Android SDK Platform 36、Android SDK Build-Tools 35.0.0 を用意し�
 - JUnitで、上限到達、一時停止と再開、リセット、中断操作後の再表示防止を検証します。[UsageSessionTest.kt](app/src/test/java/app/catpause/UsageSessionTest.kt)
 - RobolectricでAndroid 16を模擬し、30秒の上限、使用状況イベントによる一時停止と再開、別アプリへの切り替え、消灯、監視オフ、権限の取り消し、猫画面での5秒間の押下と途中での中断を検証します。[UsageMonitorServiceTest.kt](app/src/test/java/app/catpause/UsageMonitorServiceTest.kt)
 
-E2Eは **Actions → Android E2E → Run workflow** で実行できます。Android 16エミュレーターで、30秒後の猫の表示、短い長押しと5秒以上の長押し、元のアプリの画面と状態が保たれること、ホームに移った後の計測リセットを検証します。ローカルのテスト用エミュレーターでは `./gradlew :app:connectedDebugAndroidTest` を実行します。[CatBreakTest.kt](app/src/androidTest/java/app/catpause/e2e/CatBreakTest.kt)
+E2Eは **Actions → Android E2E → Run workflow** で実行できます。Android 16エミュレーターで、30秒後の猫の表示、短い長押しと5秒以上の長押し、元のアプリの画面と状態が保たれること、ホームに移った後の計測リセットを検証します。[CatBreakTest.kt](app/src/androidTest/java/app/catpause/e2e/CatBreakTest.kt)
+
+ローカルのテスト用エミュレーターで実行する場合は、検証用の `e2e-target` アプリを先にインストールします。
+
+```sh
+./gradlew :e2e-target:installDebug
+./gradlew :app:connectedDebugAndroidTest
+```
