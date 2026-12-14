@@ -65,7 +65,7 @@ class CatBreakTest {
         assertCatStaysHidden(20_000)
 
         assertTrue(device.pressHome())
-        requireObject(By.pkg(device.launcherPackageName).depth(0))
+        requireObject(By.pkg(device.launcherPackageName))
         openTarget()
         assertCatStaysHidden(25_000)
         requireObject(catButton, 12_000)
@@ -74,8 +74,9 @@ class CatBreakTest {
     private fun openTarget(freshTask: Boolean = false) {
         val component = "$TARGET_PACKAGE/${TargetActivity::class.java.name}"
         val flags = if (freshTask) "--activity-new-task --activity-clear-task" else ""
-        device.executeShellCommand("am start -W $flags -n $component")
-        requireObject(By.pkg(TARGET_PACKAGE).depth(0))
+        val start = device.executeShellCommand("am start -W $flags -n $component")
+        assertTrue(start, start.contains("Status: ok"))
+        requireObject(By.pkg(TARGET_PACKAGE).textStartsWith("Test count: "))
     }
 
     private fun counter(value: Int): UiObject2 =
