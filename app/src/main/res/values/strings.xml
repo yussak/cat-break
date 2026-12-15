@@ -34,8 +34,11 @@
     <string name="update_downloading">更新をダウンロードしています…</string>
     <string name="update_download_failed">更新APKを取得または検証できませんでした</string>
     <string name="update_retry">もう一度試す</string>
-    <string name="update_ready">更新の準備ができました</string>
+    <string name="update_installing">更新をインストールしています…</string>
+    <string name="update_confirmation_needed">Androidで更新を確認してください</string>
     <string name="update_install">インストールへ進む</string>
+    <string name="update_allow_installation">インストールを許可</string>
     <string name="update_permission_needed">更新するには、cat breakからのインストールを許可してください</string>
-    <string name="update_install_failed">Androidの更新画面を開けませんでした</string>
+    <string name="update_install_failed">更新をインストールできませんでした</string>
+    <string name="update_screen_unavailable">Androidの確認画面を開けませんでした</string>
 </resources>

@@ -48,7 +48,6 @@ kotlin {
 }
 
 dependencies {
-    implementation("androidx.core:core:1.16.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
     testImplementation("junit:junit:4.13.2")
