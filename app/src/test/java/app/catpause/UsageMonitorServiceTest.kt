@@ -86,6 +86,50 @@ class UsageMonitorServiceTest {
     }
 
     @Test
+    fun rapidVideoTransitionsCountAsContinuousUse() {
+        preferences.setLimit(TARGET_APP.packageName, 10)
+        openWindow(TARGET_APP)
+
+        var video = TARGET_APP
+        repeat(4) { index ->
+            advance(1_400)
+            recordEvent(video, UsageEvents.Event.ACTIVITY_PAUSED)
+            advance(120)
+            recordEvent(OTHER_APP, UsageEvents.Event.ACTIVITY_RESUMED)
+            advance(200)
+            recordEvent(OTHER_APP, UsageEvents.Event.ACTIVITY_PAUSED)
+            advance(150)
+            video = ComponentName(TARGET_APP.packageName, "VideoActivity$index")
+            recordEvent(video, UsageEvents.Event.ACTIVITY_RESUMED)
+            advance(130)
+        }
+        assertTrue(overlays().isEmpty())
+
+        advance(800)
+        recordEvent(video, UsageEvents.Event.ACTIVITY_PAUSED)
+        advance(500)
+        recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_RESUMED)
+        advance(700)
+        assertEquals(1, overlays().size)
+    }
+
+    @Test
+    fun aBriefPauseInTheTargetKeepsAnAlreadyVisibleCat() {
+        preferences.setLimit(TARGET_APP.packageName, 10)
+        openWindow(TARGET_APP)
+        assertCatAfter(10_000)
+        val cat = overlays().single()
+
+        advance(600)
+        recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_PAUSED)
+        advance(400)
+        assertEquals(cat, overlays().single())
+
+        openWindow(TARGET_APP)
+        assertEquals(cat, overlays().single())
+    }
+
+    @Test
     fun openingAnotherAppDiscardsThePreviousTime() {
         openWindow(TARGET_APP)
         advance(50_000)
@@ -171,39 +215,36 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun aThirtySecondLimitDisplaysTheCatOnTheNextPoll() {
-        val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
-        try {
-            val limit = settings.get().findViewById<Button>(R.id.limit_button)
-            limit.performClick()
-            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
-            shadowOf(Looper.getMainLooper()).idle()
-            val updatedLimit = settings.get().findViewById<Button>(R.id.limit_button)
-            assertTrue(updatedLimit.text.toString().endsWith("30秒"))
-        } finally {
-            settings.pause().stop().destroy()
-        }
-
+    fun anExistingThirtySecondLimitCanStillBeUsed() {
+        preferences.setLimit(TARGET_APP.packageName, 30)
         openWindow(TARGET_APP)
         assertCatAfter(30_000)
     }
 
     @Test
-    fun aFiveSecondLimitPersistsAndDisplaysTheCatOnTheNextPoll() {
+    fun previouslySavedFiveSecondLimitsAreUpdatedToTenSeconds() {
+        preferences.setLimit(TARGET_APP.packageName, 5)
+        preferences.setLimit(OTHER_APP.packageName, 30)
+        assertEquals(10, PausePreferences(service).limitFor(TARGET_APP.packageName))
+        assertEquals(30, preferences.limitFor(OTHER_APP.packageName))
+    }
+
+    @Test
+    fun aTenSecondLimitPersistsAndDisplaysTheCatOnTheNextPoll() {
         val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
         try {
             val activity = settings.get()
             activity.findViewById<Button>(R.id.limit_button).performClick()
             ShadowAlertDialog.getLatestAlertDialog()
-                .findViewById<Button>(R.id.five_second_limit).performClick()
-            assertEquals(5, PausePreferences(service).limitFor(TARGET_APP.packageName))
-            assertTrue(activity.findViewById<Button>(R.id.limit_button).text.toString().endsWith("5秒"))
+                .findViewById<Button>(R.id.ten_second_limit).performClick()
+            assertEquals(10, PausePreferences(service).limitFor(TARGET_APP.packageName))
+            assertTrue(activity.findViewById<Button>(R.id.limit_button).text.toString().endsWith("10秒"))
         } finally {
             settings.pause().stop().destroy()
         }
 
         openWindow(TARGET_APP)
-        assertCatAfter(5_000)
+        assertCatAfter(10_000)
     }
 
     @Test

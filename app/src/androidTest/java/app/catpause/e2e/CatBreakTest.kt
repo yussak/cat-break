@@ -18,7 +18,7 @@ class CatBreakTest {
     private val catButton = By.res(APP, "move_cat_button")
 
     @Before
-    fun configureThirtySecondLimit() {
+    fun configureTenSecondLimit() {
         device.executeShellCommand("cmd appops set $APP GET_USAGE_STATS allow")
         device.executeShellCommand("cmd appops set $APP SYSTEM_ALERT_WINDOW allow")
         device.executeShellCommand("am start -W -n $APP/.MainActivity")
@@ -30,8 +30,8 @@ class CatBreakTest {
         } else {
             existingLimit.click()
         }
-        requireObject(By.res("android", "button3")).click()
-        requireObject(By.text("$TARGET_LABEL · 30秒"))
+        requireObject(By.res(APP, "ten_second_limit")).click()
+        requireObject(By.text("$TARGET_LABEL · 10秒"))
         requireObject(By.text("監視中"))
     }
 
@@ -45,7 +45,7 @@ class CatBreakTest {
         openTarget(freshTask = true)
         counter(0).click()
         counter(1)
-        assertCatStaysHidden(25_000)
+        assertCatStaysHidden(5_000)
         requireObject(catButton, 12_000)
 
         holdCat(4_000)
@@ -62,12 +62,12 @@ class CatBreakTest {
     fun leavingTheAppResetsItsCountdown() {
         openTarget(freshTask = true)
         counter(0)
-        assertCatStaysHidden(20_000)
+        assertCatStaysHidden(7_000)
 
         assertTrue(device.pressHome())
         requireObject(By.pkg(device.launcherPackageName))
         openTarget()
-        assertCatStaysHidden(25_000)
+        assertCatStaysHidden(6_000)
         requireObject(catButton, 12_000)
     }
 

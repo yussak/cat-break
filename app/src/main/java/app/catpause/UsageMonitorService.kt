@@ -47,8 +47,13 @@ class UsageMonitorService : Service() {
     private var running = false
     private var queryEnd: Long? = null
     private var lastObservation = 0L
-    private var foreground: ComponentName? = null
+    private data class ForegroundActivity(val component: ComponentName, val resumedAt: Long)
+
+    private val homePackage by lazy { packageManager.defaultHomePackage() }
+    private var foreground: ForegroundActivity? = null
     private var activeTarget: String? = null
+    private var pausedAt: Long? = null
+    private var switchedAwayAt: Long? = null
     private var overlay: View? = null
 
     private val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
@@ -152,16 +157,22 @@ class UsageMonitorService : Service() {
             }
         }
 
-        val limit = activeTarget?.let(preferences::limitFor)
-        if (foreground != null && limit != null &&
+        confirmAppSwitch(observedAt)
+        val target = activeTarget
+        val limit = target?.let(preferences::limitFor)
+        if (target != null && foreground?.component?.packageName == target && limit != null &&
             session.remaining(observedAt, limit * 1_000L) == 0L
         ) {
             showOverlay()
+        }
+        if (foreground == null && pausedAt?.let { observedAt - it >= TRANSITION_GRACE_MILLIS } == true) {
+            removeOverlay()
         }
         handler.postDelayed(poll, POLL_MILLIS)
     }
 
     private fun applyEvent(event: UsageEvents.Event, time: Long) {
+        confirmAppSwitch(time)
         when (event.eventType) {
             UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.KEYGUARD_SHOWN -> {
                 resetSession()
@@ -169,22 +180,56 @@ class UsageMonitorService : Service() {
             UsageEvents.Event.ACTIVITY_RESUMED -> {
                 val app = event.packageName ?: return
                 val component = ComponentName(app, event.className.orEmpty())
-                if (app != activeTarget) {
+                if (app == homePackage) {
                     resetSession()
-                    if (preferences.limitFor(app) != null) activeTarget = app
+                    return
                 }
-                foreground = component
-                if (activeTarget != null) session.enter(time)
+                foreground = ForegroundActivity(component, time)
+                when {
+                    activeTarget == null -> startTracking(app, time)
+                    app == activeTarget -> {
+                        // A brief gap between screens of the same app counts as continuous use.
+                        val resumeFrom = pausedAt?.takeIf { time - it < TRANSITION_GRACE_MILLIS } ?: time
+                        session.enter(resumeFrom)
+                        pausedAt = null
+                        switchedAwayAt = null
+                    }
+                    else -> {
+                        pauseTracking(time)
+                        if (switchedAwayAt == null) switchedAwayAt = time
+                        removeOverlay()
+                    }
+                }
             }
             UsageEvents.Event.ACTIVITY_PAUSED -> {
                 val app = event.packageName ?: return
-                if (foreground == ComponentName(app, event.className.orEmpty())) {
+                if (foreground?.component == ComponentName(app, event.className.orEmpty())) {
                     foreground = null
-                    session.pause(time)
-                    removeOverlay()
+                    if (app == activeTarget) pauseTracking(time)
                 }
             }
         }
+    }
+
+    private fun startTracking(app: String, time: Long) {
+        if (preferences.limitFor(app) == null) return
+        activeTarget = app
+        session.enter(time)
+    }
+
+    private fun pauseTracking(time: Long) {
+        if (pausedAt != null) return
+        pausedAt = time
+        session.pause(time)
+    }
+
+    private fun confirmAppSwitch(time: Long) {
+        val away = switchedAwayAt ?: return
+        if (time - away < TRANSITION_GRACE_MILLIS) return
+        val next = foreground
+        resetSession()
+        foreground = next
+        next?.let { startTracking(it.component.packageName, it.resumedAt) }
     }
 
     private fun screenIsAvailable(): Boolean =
@@ -246,13 +291,10 @@ class UsageMonitorService : Service() {
             windows.addView(view, params)
             overlay = view
         } catch (error: WindowManager.BadTokenException) {
-            session.acknowledgeInterruption()
             Log.w(TAG, "Unable to show the break overlay", error)
         } catch (error: WindowManager.InvalidDisplayException) {
-            session.acknowledgeInterruption()
             Log.w(TAG, "Unable to show the break overlay", error)
         } catch (error: SecurityException) {
-            session.acknowledgeInterruption()
             Log.w(TAG, "Unable to show the break overlay", error)
         }
     }
@@ -266,6 +308,8 @@ class UsageMonitorService : Service() {
     private fun resetSession() {
         foreground = null
         activeTarget = null
+        pausedAt = null
+        switchedAwayAt = null
         session.reset()
         removeOverlay()
     }
@@ -275,6 +319,7 @@ class UsageMonitorService : Service() {
         const val NOTIFICATION_ID = 1
         const val CHANNEL_ID = "app-monitor"
         const val POLL_MILLIS = 1_000L
+        const val TRANSITION_GRACE_MILLIS = 1_000L
         const val EVENT_DELAY_MILLIS = 250L
         const val INITIAL_LOOKBACK_MILLIS = 15_000L
         const val CLOCK_JUMP_MILLIS = 2_000L

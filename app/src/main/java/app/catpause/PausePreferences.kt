@@ -18,6 +18,14 @@ internal class PausePreferences(context: Context) {
                 .remove("minutes")
                 .apply()
         }
+        val previousDebugLimits = storage.all.filter { (key, value) ->
+            key.startsWith(LIMIT_PREFIX) && value == 5
+        }
+        if (previousDebugLimits.isNotEmpty()) {
+            val editor = storage.edit()
+            previousDebugLimits.keys.forEach { editor.putInt(it, DEBUG_LIMIT_SECONDS) }
+            editor.apply()
+        }
     }
 
     val appLimits: Map<String, Int>
@@ -46,9 +54,8 @@ internal class PausePreferences(context: Context) {
 
     companion object {
         private const val LIMIT_PREFIX = "app_limit:"
-        const val DEBUG_LIMIT_SECONDS = 5
+        const val DEBUG_LIMIT_SECONDS = 10
         const val DEFAULT_LIMIT_SECONDS = 5 * 60
-        const val HALF_MINUTE_SECONDS = 30
         const val MIN_MINUTES = 1
         const val MAX_MINUTES = 1_440
     }
