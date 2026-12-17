@@ -315,7 +315,14 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun holdingTheOverlayButtonDismissesTheCatForTheCurrentSession() {
+    fun holdingTheOverlayButtonOpensHomeAndResetsTheCountdown() {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val packages = shadowOf(service.packageManager)
+        packages.addActivityIfNotPresent(HOME_APP)
+        packages.addResolveInfoForIntent(home, ResolveInfo().apply {
+            activityInfo = service.packageManager.getActivityInfo(HOME_APP, 0)
+            isDefault = true
+        })
         openWindow(TARGET_APP)
         assertCatAfter(60_000)
 
@@ -326,14 +333,12 @@ class UsageMonitorServiceTest {
         assertNull(shadowOf(service).nextStartedActivity)
         assertEquals(1, overlays().size)
         advance(1)
-        assertNull(shadowOf(service).nextStartedActivity)
+        val started = checkNotNull(shadowOf(service).nextStartedActivity)
+        assertTrue(home.filterEquals(started))
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, started.flags)
         assertTrue(overlays().isEmpty())
 
-        openWindow(TARGET_APP)
-        advance(60_000)
-        assertTrue(overlays().isEmpty())
-
-        openWindow(OTHER_APP)
+        openWindow(HOME_APP)
         openWindow(TARGET_APP)
         assertCatAfter(60_000)
     }
@@ -417,6 +422,7 @@ class UsageMonitorServiceTest {
     private companion object {
         val TARGET_APP = ComponentName("example.target", "example.target.MainActivity")
         val OTHER_APP = ComponentName("example.other", "example.other.MainActivity")
+        val HOME_APP = ComponentName("example.launcher", "example.launcher.HomeActivity")
     }
 }
 

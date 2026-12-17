@@ -41,7 +41,7 @@ class CatBreakTest {
     }
 
     @Test
-    fun catAppearsAtTheLimitAndDismissalKeepsTheSameAppOpen() {
+    fun catAppearsAtTheLimitAndTheFullHoldReturnsToHome() {
         openTarget(freshTask = true)
         counter(0).click()
         counter(1)
@@ -52,10 +52,11 @@ class CatBreakTest {
         requireObject(catButton)
         holdCat(5_500)
         assertTrue("The cat should disappear after the full hold", device.wait(Until.gone(catButton), UI_TIMEOUT))
+        requireObject(By.pkg(device.launcherPackageName))
 
-        counter(1).click()
-        counter(2)
-        assertCatStaysHidden(4_000)
+        openTarget()
+        assertCatStaysHidden(6_000)
+        requireObject(catButton, 12_000)
     }
 
     @Test

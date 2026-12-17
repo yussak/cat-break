@@ -1,6 +1,6 @@
 # cat break
 
-選んだアプリを設定時間まで連続で使うと、猫の画面を表示する個人用Androidアプリです。猫の画面の「退いてもらう」を5秒押し続けると猫が消え、開いていた画面に戻ります。Android 10以降に対応します。
+選んだアプリを設定時間まで連続で使うと、猫の画面を表示する個人用Androidアプリです。猫の画面の「退いてもらう」を5秒押し続けると猫が消え、端末のホーム画面に戻ります。Android 10以降に対応します。
 
 ## スマホだけでインストールする
 
@@ -29,7 +29,7 @@
 ## 計測の挙動
 
 - ホームに戻るか画面が消灯すると、計測をリセットします。別アプリが前面に約1秒以上続いた場合もリセットし、開いたアプリが対象ならその上限で計測を始めます。
-- 猫を退けた後は、そのまま使っている間は猫の画面を再表示しません。ホームや別のアプリに切り替えてから戻ると計測をやり直します。
+- 猫を退けてホームに戻った後、対象アプリを開き直すと最初から計測します。
 - Androidの使用状況イベントを約1秒おきに確認します。動画の切り替えなどで画面が一時的に切り替わっても、1秒未満で同じアプリに戻れば通算します。長い一時停止中は計測を止めます。上限に達してから表示できる状態になったときに猫を出します。
 - 計測中の時間はメモリに保持します。対象アプリ、上限時間、監視のオン・オフは端末内に保存します。
 - 監視はcat breakを開くと始まり、Androidのバックグラウンドで続きます。端末を再起動した後は、cat breakを開くと監視を再開します。
@@ -54,7 +54,7 @@ JDK 21、Android SDK Platform 36、Android SDK Build-Tools 35.0.0 を用意し�
 - JUnitで、上限到達、一時停止と再開、リセット、中断操作後の再表示防止を検証します。[UsageSessionTest.kt](app/src/test/java/app/catpause/UsageSessionTest.kt)
 - RobolectricでAndroid 16を模擬し、10秒の上限、短い動画切り替え、長い一時停止と再開、別アプリへの切り替え、消灯、監視オフ、権限の取り消し、猫画面での5秒間の押下と途中での中断を検証します。[UsageMonitorServiceTest.kt](app/src/test/java/app/catpause/UsageMonitorServiceTest.kt)
 
-E2Eは **Actions → Android E2E → Run workflow** で実行できます。Android 16エミュレーターで、10秒後の猫の表示、短い長押しと5秒以上の長押し、元のアプリの画面と状態が保たれること、ホームに移った後の計測リセットを検証します。[CatBreakTest.kt](app/src/androidTest/java/app/catpause/e2e/CatBreakTest.kt)
+E2Eは **Actions → Android E2E → Run workflow** で実行できます。Android 16エミュレーターで、10秒後の猫の表示、5秒未満で指を離したときに猫の画面が残ること、5秒間の長押しでホームに戻ること、対象アプリを開き直したときの計測リセットを検証します。[CatBreakTest.kt](app/src/androidTest/java/app/catpause/e2e/CatBreakTest.kt)
 
 ローカルのテスト用エミュレーターで実行する場合は、検証用の `e2e-target` アプリを先にインストールします。
 
