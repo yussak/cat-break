@@ -22,17 +22,6 @@
             android:importantForAccessibility="no"
             tools:src="@drawable/cat_tabby" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:accessibilityHeading="true"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:text="@string/pause_title"
-            android:textColor="@color/text"
-            android:textSize="30sp" />
-
         <app.catpause.HoldButton
             android:id="@+id/move_cat_button"
             android:layout_width="wrap_content"

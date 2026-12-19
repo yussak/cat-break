@@ -276,7 +276,7 @@ class UsageMonitorService : Service() {
         // WindowManager supplies the root layout parameters when it attaches the overlay.
         @SuppressLint("InflateParams")
         val view = LayoutInflater.from(theme).inflate(R.layout.pause_overlay, null)
-        view.accessibilityPaneTitle = getString(R.string.pause_title)
+        view.accessibilityPaneTitle = getString(R.string.app_name)
         view.findViewById<ImageView>(R.id.break_cat).setImageResource(CAT_DRAWABLES.random())
         view.findViewById<HoldButton>(R.id.move_cat_button).onConfirmed = {
             session.acknowledgeInterruption()
