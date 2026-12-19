@@ -22,14 +22,11 @@ class CatBreakTest {
         device.executeShellCommand("cmd appops set $APP GET_USAGE_STATS allow")
         device.executeShellCommand("cmd appops set $APP SYSTEM_ALERT_WINDOW allow")
         device.executeShellCommand("am start -W -n $APP/.MainActivity")
-        val addApp = requireObject(By.res(APP, "target_button"))
-        val existingLimit = device.findObject(By.textStartsWith("$TARGET_LABEL ·"))
-        if (existingLimit == null) {
-            addApp.click()
-            requireObject(By.text(TARGET_LABEL)).click()
-        } else {
-            existingLimit.click()
-        }
+        val addApp = By.res(APP, "target_button")
+        requireObject(addApp)
+        device.findObject(By.desc("${TARGET_LABEL}を対象から外す"))?.click()
+        requireObject(addApp).click()
+        requireObject(By.text(TARGET_LABEL)).click()
         requireObject(By.res(APP, "ten_second_limit")).click()
         requireObject(By.text("$TARGET_LABEL · 10秒"))
         requireObject(By.text("監視中"))
@@ -60,16 +57,17 @@ class CatBreakTest {
     }
 
     @Test
-    fun leavingTheAppResetsItsCountdown() {
+    fun returningFromHomeResumesTheCountdown() {
         openTarget(freshTask = true)
         counter(0)
         assertCatStaysHidden(7_000)
 
         assertTrue(device.pressHome())
         requireObject(By.pkg(device.launcherPackageName))
-        openTarget()
         assertCatStaysHidden(6_000)
-        requireObject(catButton, 12_000)
+        openTarget()
+        assertCatStaysHidden(1_000)
+        requireObject(catButton, 6_000)
     }
 
     private fun openTarget(freshTask: Boolean = false) {

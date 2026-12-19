@@ -130,7 +130,20 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun openingAnotherAppDiscardsThePreviousTime() {
+    fun returningFromHomeResumesThePreviousCountdown() {
+        registerHome()
+        openWindow(TARGET_APP)
+        advance(50_000)
+        openWindow(HOME_APP)
+        advance(60_000)
+        assertTrue(overlays().isEmpty())
+
+        openWindow(TARGET_APP)
+        assertCatAfter(9_000)
+    }
+
+    @Test
+    fun openingAnUnmonitoredAppPausesThePreviousCountdown() {
         openWindow(TARGET_APP)
         advance(50_000)
         openWindow(OTHER_APP)
@@ -138,15 +151,15 @@ class UsageMonitorServiceTest {
         assertTrue(overlays().isEmpty())
 
         openWindow(TARGET_APP)
-        assertCatAfter(60_000)
+        assertCatAfter(9_000)
     }
 
     @Test
-    fun eachMonitoredAppUsesItsOwnUninterruptedTimeLimit() {
+    fun eachMonitoredAppAccumulatesItsOwnUsage() {
         preferences.setLimit(TARGET_APP.packageName, 300)
         preferences.setLimit(OTHER_APP.packageName, 600)
         openWindow(TARGET_APP)
-        advance(299_000)
+        advance(239_000)
         assertTrue(overlays().isEmpty())
 
         openWindow(OTHER_APP)
@@ -154,7 +167,7 @@ class UsageMonitorServiceTest {
 
         openWindow(TARGET_APP)
         assertTrue(overlays().isEmpty())
-        assertCatAfter(300_000)
+        assertCatAfter(60_000)
     }
 
     @Test
@@ -316,13 +329,7 @@ class UsageMonitorServiceTest {
 
     @Test
     fun holdingTheOverlayButtonOpensHomeAndResetsTheCountdown() {
-        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val packages = shadowOf(service.packageManager)
-        packages.addActivityIfNotPresent(HOME_APP)
-        packages.addResolveInfoForIntent(home, ResolveInfo().apply {
-            activityInfo = service.packageManager.getActivityInfo(HOME_APP, 0)
-            isDefault = true
-        })
+        val home = registerHome()
         openWindow(TARGET_APP)
         assertCatAfter(60_000)
 
@@ -381,6 +388,17 @@ class UsageMonitorServiceTest {
     private fun usageAccess(mode: Int) {
         val ops = shadowOf(service.getSystemService(AppOpsManager::class.java))
         ops.setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), service.packageName, mode)
+    }
+
+    private fun registerHome(): Intent {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val packages = shadowOf(service.packageManager)
+        packages.addActivityIfNotPresent(HOME_APP)
+        packages.addResolveInfoForIntent(home, ResolveInfo().apply {
+            activityInfo = service.packageManager.getActivityInfo(HOME_APP, 0)
+            isDefault = true
+        })
+        return home
     }
 
     private fun openWindow(component: ComponentName) {

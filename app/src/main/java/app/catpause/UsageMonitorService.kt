@@ -40,7 +40,7 @@ import kotlin.math.abs
 
 class UsageMonitorService : Service() {
     private val handler = Handler(Looper.getMainLooper())
-    private val session = UsageSession()
+    private val sessions = mutableMapOf<String, UsageSession>()
     private val poll = Runnable { pollForegroundApp() }
     private val overlayContext by lazy { createOverlayContext() }
     private val windows by lazy { overlayContext.getSystemService(WindowManager::class.java) }
@@ -49,11 +49,12 @@ class UsageMonitorService : Service() {
     private var running = false
     private var queryEnd: Long? = null
     private var lastObservation = 0L
-    private data class ForegroundActivity(val component: ComponentName, val resumedAt: Long)
 
     private val homePackage by lazy { packageManager.defaultHomePackage() }
-    private var foreground: ForegroundActivity? = null
+    private var foreground: ComponentName? = null
     private var activeTarget: String? = null
+    private val activeSession: UsageSession?
+        get() = activeTarget?.let(sessions::get)
     private var pausedAt: Long? = null
     private var switchedAwayAt: Long? = null
     private var overlay: View? = null
@@ -113,14 +114,14 @@ class UsageMonitorService : Service() {
     private fun restartPolling() {
         handler.removeCallbacks(poll)
         queryEnd = null
-        resetSession()
+        resetSessions()
         if (running && screenIsAvailable()) handler.post(poll)
     }
 
     private fun pollForegroundApp() {
         if (!running) return
         if (!preferences.enabled || !hasMonitoringPermissions()) {
-            resetSession()
+            resetSessions()
             stopSelf()
             return
         }
@@ -137,14 +138,14 @@ class UsageMonitorService : Service() {
             abs((until - previousEnd) - (observedAt - lastObservation)) > CLOCK_JUMP_MILLIS
         ) {
             queryEnd = null
-            resetSession()
+            resetSessions()
         }
         val from = queryEnd
         if (until > (from ?: 0L)) {
             val events = usageStats.queryEvents(from ?: (until - INITIAL_LOOKBACK_MILLIS), until)
             if (events == null) {
                 queryEnd = null
-                resetSession()
+                resetSessions()
             } else {
                 val event = UsageEvents.Event()
                 while (events.hasNextEvent() && events.getNextEvent(event)) {
@@ -161,11 +162,12 @@ class UsageMonitorService : Service() {
 
         confirmAppSwitch(observedAt)
         val target = activeTarget
+        val session = activeSession
         val limit = target?.let(preferences::limitFor)
-        if (target != null && foreground?.component?.packageName == target && limit != null &&
-            session.remaining(observedAt, limit * 1_000L) == 0L
+        if (limit != null && foreground?.packageName == target &&
+            session != null && session.remaining(observedAt, limit * 1_000L) == 0L
         ) {
-            showOverlay()
+            showOverlay(session)
         }
         if (foreground == null && pausedAt?.let { observedAt - it >= TRANSITION_GRACE_MILLIS } == true) {
             removeOverlay()
@@ -177,24 +179,30 @@ class UsageMonitorService : Service() {
         confirmAppSwitch(time)
         when (event.eventType) {
             UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.KEYGUARD_SHOWN -> {
-                resetSession()
+                resetSessions()
             }
             UsageEvents.Event.ACTIVITY_RESUMED -> {
                 val app = event.packageName ?: return
-                val component = ComponentName(app, event.className.orEmpty())
                 if (app == homePackage) {
-                    resetSession()
+                    activeSession?.pause(time)
+                    foreground = null
+                    leaveTarget()
                     return
                 }
-                foreground = ForegroundActivity(component, time)
+                foreground = ComponentName(app, event.className.orEmpty())
                 when {
                     activeTarget == null -> startTracking(app, time)
                     app == activeTarget -> {
                         // A brief gap between screens of the same app counts as continuous use.
                         val resumeFrom = pausedAt?.takeIf { time - it < TRANSITION_GRACE_MILLIS } ?: time
-                        session.enter(resumeFrom)
+                        activeSession?.enter(resumeFrom)
                         pausedAt = null
                         switchedAwayAt = null
+                    }
+                    preferences.limitFor(app) != null -> {
+                        activeSession?.pause(time)
+                        leaveTarget()
+                        startTracking(app, time)
                     }
                     else -> {
                         pauseTracking(time)
@@ -205,7 +213,7 @@ class UsageMonitorService : Service() {
             }
             UsageEvents.Event.ACTIVITY_PAUSED -> {
                 val app = event.packageName ?: return
-                if (foreground?.component == ComponentName(app, event.className.orEmpty())) {
+                if (foreground == ComponentName(app, event.className.orEmpty())) {
                     foreground = null
                     if (app == activeTarget) pauseTracking(time)
                 }
@@ -216,22 +224,19 @@ class UsageMonitorService : Service() {
     private fun startTracking(app: String, time: Long) {
         if (preferences.limitFor(app) == null) return
         activeTarget = app
-        session.enter(time)
+        sessions.getOrPut(app, ::UsageSession).enter(time)
     }
 
     private fun pauseTracking(time: Long) {
         if (pausedAt != null) return
         pausedAt = time
-        session.pause(time)
+        activeSession?.pause(time)
     }
 
     private fun confirmAppSwitch(time: Long) {
         val away = switchedAwayAt ?: return
         if (time - away < TRANSITION_GRACE_MILLIS) return
-        val next = foreground
-        resetSession()
-        foreground = next
-        next?.let { startTracking(it.component.packageName, it.resumedAt) }
+        leaveTarget()
     }
 
     private fun screenIsAvailable(): Boolean =
@@ -264,7 +269,7 @@ class UsageMonitorService : Service() {
             .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
     }
 
-    private fun showOverlay() {
+    private fun showOverlay(session: UsageSession) {
         if (overlay != null) return
         val theme = ContextThemeWrapper(overlayContext, R.style.Theme_CatPause)
         // WindowManager supplies the root layout parameters when it attaches the overlay.
@@ -318,13 +323,18 @@ class UsageMonitorService : Service() {
         windows.removeViewImmediate(view)
     }
 
-    private fun resetSession() {
-        foreground = null
+    private fun leaveTarget() {
+        activeSession?.finishVisit()
         activeTarget = null
         pausedAt = null
         switchedAwayAt = null
-        session.reset()
         removeOverlay()
+    }
+
+    private fun resetSessions() {
+        foreground = null
+        sessions.clear()
+        leaveTarget()
     }
 
     private companion object {

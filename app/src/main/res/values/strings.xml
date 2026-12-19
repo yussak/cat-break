@@ -5,7 +5,7 @@
     <string name="remove_app">外す</string>
     <string name="remove_app_description">%1$sを対象から外す</string>
     <string name="installed_apps_empty">選択できるアプリがありません</string>
-    <string name="app_limit_title">%1$sの連続使用の上限</string>
+    <string name="app_limit_title">%1$sの利用時間の上限</string>
     <string name="app_limit_row">%1$s · %2$s</string>
     <string name="minutes">%1$d 分</string>
     <string name="seconds">%1$d秒</string>

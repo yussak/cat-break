@@ -15,7 +15,8 @@ internal class UsageSession {
         foregroundSince = null
     }
 
-    fun reset() {
+    fun finishVisit() {
+        if (!interruptionHandled) return
         foregroundSince = null
         elapsedBeforePause = 0L
         interruptionHandled = false

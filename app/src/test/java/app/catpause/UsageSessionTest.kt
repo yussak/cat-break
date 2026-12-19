@@ -29,6 +29,7 @@ class UsageSessionTest {
         session.enter(0)
         session.pause(20_000)
         session.pause(40_000)
+        session.finishVisit()
         assertNull(session.remaining(100_000, 60_000))
         session.enter(100_000)
         assertEquals(40_000L, session.remaining(100_000, 60_000))
@@ -36,24 +37,13 @@ class UsageSessionTest {
     }
 
     @Test
-    fun leavingTheAppOrLockingTheDeviceRestartsTheTimer() {
-        val session = UsageSession()
-        session.enter(0)
-        session.pause(59_000)
-        session.reset()
-        assertNull(session.remaining(60_000, 60_000))
-        session.enter(61_000)
-        assertEquals(60_000L, session.remaining(61_000, 60_000))
-    }
-
-    @Test
-    fun finishingTheInterruptionSuppressesDuplicateOverlaysUntilTheNextSession() {
+    fun acknowledgingTheInterruptionResetsTheTimerWhenLeavingTheApp() {
         val session = UsageSession()
         session.enter(0)
         session.acknowledgeInterruption()
         session.enter(60_001)
         assertNull(session.remaining(60_001, 60_000))
-        session.reset()
+        session.finishVisit()
         session.enter(70_000)
         assertEquals(60_000L, session.remaining(70_000, 60_000))
     }
