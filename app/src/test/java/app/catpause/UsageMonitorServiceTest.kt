@@ -16,11 +16,13 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.ImageView
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -119,6 +121,14 @@ class UsageMonitorServiceTest {
         openWindow(TARGET_APP)
         assertCatAfter(10_000)
         val cat = overlays().single()
+        val image = cat.findViewById<ImageView>(R.id.break_cat)
+        val shownCat = checkNotNull(image.drawable)
+        assertTrue(shadowOf(shownCat).createdFromResId in setOf(
+            R.drawable.cat_tabby,
+            R.drawable.cat_calico,
+            R.drawable.cat_tuxedo,
+            R.drawable.cat_tortoiseshell
+        ))
 
         advance(600)
         recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_PAUSED)
@@ -127,6 +137,7 @@ class UsageMonitorServiceTest {
 
         openWindow(TARGET_APP)
         assertEquals(cat, overlays().single())
+        assertSame(shownCat, image.drawable)
     }
 
     @Test

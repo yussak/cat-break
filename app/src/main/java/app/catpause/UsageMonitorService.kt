@@ -35,6 +35,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.Toast
 import kotlin.math.abs
 
@@ -276,6 +277,7 @@ class UsageMonitorService : Service() {
         @SuppressLint("InflateParams")
         val view = LayoutInflater.from(theme).inflate(R.layout.pause_overlay, null)
         view.accessibilityPaneTitle = getString(R.string.pause_title)
+        view.findViewById<ImageView>(R.id.break_cat).setImageResource(CAT_DRAWABLES.random())
         view.findViewById<HoldButton>(R.id.move_cat_button).onConfirmed = {
             session.acknowledgeInterruption()
             try {
@@ -346,6 +348,12 @@ class UsageMonitorService : Service() {
         const val EVENT_DELAY_MILLIS = 250L
         const val INITIAL_LOOKBACK_MILLIS = 15_000L
         const val CLOCK_JUMP_MILLIS = 2_000L
+        val CAT_DRAWABLES = intArrayOf(
+            R.drawable.cat_tabby,
+            R.drawable.cat_calico,
+            R.drawable.cat_tuxedo,
+            R.drawable.cat_tortoiseshell
+        )
     }
 }
 
