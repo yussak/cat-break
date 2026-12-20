@@ -59,8 +59,6 @@ cat breakは画面を開いたときに公開リリースを確認し、画面�
 
 アプリIDは `app.catpause` です。
 
-署名鍵の準備が必要な場合は[署名設定](docs/apk-signing.md)を参照してください。
-
 ## ソースからビルドする
 
 JDK 21、Android SDK Platform 36、Android SDK Build-Tools 35.0.0 を用意し、`ANDROID_HOME` をAndroid SDKに設定します。
