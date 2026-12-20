@@ -15,6 +15,8 @@
     <string name="debug_limit">動作確認用の5秒</string>
     <string name="limits_hint">1〜1440分</string>
     <string name="invalid_minutes">1〜1440の整数を入力してください</string>
+    <string name="delete">削除</string>
+    <string name="remove_target_message">「%1$s」を対象アプリの一覧から削除しますか？設定した上限時間も削除されます。</string>
     <string name="save">保存</string>
     <string name="focus_mode">集中モード</string>
     <string name="monitoring">監視</string>

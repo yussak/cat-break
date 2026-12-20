@@ -279,10 +279,24 @@ open class MainActivity : Activity() {
         dialog.show()
     }
 
+    private fun confirmRemoval(app: String, label: String, editor: AlertDialog) {
+        val confirmation = AlertDialog.Builder(this)
+            .setMessage(getString(R.string.remove_target_message, label))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                preferences.removeTarget(app)
+                editor.dismiss()
+                refresh()
+            }
+            .show()
+        confirmation.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(getColor(R.color.destructive))
+    }
+
     private fun chooseLimit(app: String, label: String) {
+        val savedLimit = preferences.limitFor(app)
         val content = layoutInflater.inflate(R.layout.limit_dialog, null)
         val field = content.findViewById<EditText>(R.id.limit_minutes).apply {
-            val seconds = preferences.limitFor(app) ?: SettingsRepository.DEFAULT_LIMIT_SECONDS
+            val seconds = savedLimit ?: SettingsRepository.DEFAULT_LIMIT_SECONDS
             if (seconds >= 60) {
                 setText(String.format(Locale.getDefault(), "%d", seconds / 60))
             }
@@ -291,6 +305,9 @@ open class MainActivity : Activity() {
         val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.app_limit_title, label))
             .setView(content)
+            .apply {
+                if (savedLimit != null) setNeutralButton(R.string.delete, null)
+            }
             .setPositiveButton(R.string.save, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
@@ -302,6 +319,12 @@ open class MainActivity : Activity() {
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
         dialog.setOnShowListener {
             field.selectAll()
+            if (savedLimit != null) {
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).apply {
+                    setTextColor(getColor(R.color.destructive))
+                    setOnClickListener { confirmRemoval(app, label, dialog) }
+                }
+            }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val minutes = field.text.toString().toIntOrNull()
                 if (minutes == null || minutes !in SettingsRepository.MIN_MINUTES..SettingsRepository.MAX_MINUTES) {

@@ -49,6 +49,13 @@ internal class PausePreferences(context: Context) : SettingsRepository {
         storage.edit().putInt(LIMIT_PREFIX + packageName, seconds).apply()
     }
 
+    override fun removeTarget(packageName: String) {
+        storage.edit()
+            .remove(LIMIT_PREFIX + packageName)
+            .remove(ENABLED_PREFIX + packageName)
+            .apply()
+    }
+
     override fun isTargetEnabled(packageName: String): Boolean =
         storage.getBoolean(ENABLED_PREFIX + packageName, true)
 

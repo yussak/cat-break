@@ -392,7 +392,7 @@ class UsageMonitorServiceTest {
 
     @Test
     fun `a limit stored in minutes by an older version keeps its duration`() {
-        preferences.storage.edit().remove("app_limit:" + TARGET_APP.packageName).apply()
+        preferences.removeTarget(TARGET_APP.packageName)
         preferences.storage.edit()
             .putString("target", TARGET_APP.packageName)
             .putInt("minutes", 2)
@@ -404,14 +404,45 @@ class UsageMonitorServiceTest {
 
     @Test
     fun `a removed 30 second limit stays removed after migration`() {
-        preferences.storage.edit().remove("app_limit:" + TARGET_APP.packageName).apply()
+        preferences.removeTarget(TARGET_APP.packageName)
         preferences.storage.edit()
             .putString("target", TARGET_APP.packageName)
             .putInt("limit_seconds", 30)
             .apply()
         assertEquals(mapOf(TARGET_APP.packageName to 30), PausePreferences(service).appLimits)
-        preferences.storage.edit().remove("app_limit:" + TARGET_APP.packageName).apply()
+        preferences.removeTarget(TARGET_APP.packageName)
         assertTrue(PausePreferences(service).appLimits.isEmpty())
+    }
+
+    @Test
+    fun `only confirmed removal clears the saved limit and checkbox state`() {
+        val app = TARGET_APP.packageName
+        preferences.setTargetEnabled(app, false)
+        val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
+        try {
+            val activity = settings.get()
+            activity.findViewById<Button>(R.id.limit_button).performClick()
+            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val delete = editor.getButton(AlertDialog.BUTTON_NEUTRAL)
+            assertEquals("削除", delete.text.toString())
+            delete.performClick()
+            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(editor.isShowing)
+            assertEquals(60, preferences.limitFor(app))
+            assertFalse(preferences.isTargetEnabled(app))
+
+            delete.performClick()
+            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse(editor.isShowing)
+            assertNull(activity.findViewById<View>(R.id.limit_button))
+            assertNull(preferences.limitFor(app))
+            preferences.setLimit(app, 120)
+            assertEquals(mapOf(app to 120), preferences.activeLimits)
+        } finally {
+            settings.pause().stop().destroy()
+        }
     }
 
     @Test
@@ -498,6 +529,7 @@ class UsageMonitorServiceTest {
             list.performItemClick(null, 0, list.adapter.getItemId(0))
             shadowOf(Looper.getMainLooper()).idle()
             val limitDialog = ShadowAlertDialog.getLatestAlertDialog()
+            assertEquals(View.GONE, limitDialog.getButton(AlertDialog.BUTTON_NEUTRAL).visibility)
             limitDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             assertEquals(
                 mapOf(TARGET_APP.packageName to 60, OTHER_APP.packageName to 300),

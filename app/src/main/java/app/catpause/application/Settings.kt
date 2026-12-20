@@ -6,6 +6,7 @@ internal interface SettingsRepository {
     val appLimits: Map<String, Int>
     fun limitFor(packageName: String): Int?
     fun setLimit(packageName: String, seconds: Int)
+    fun removeTarget(packageName: String)
     fun isTargetEnabled(packageName: String): Boolean
     fun setTargetEnabled(packageName: String, enabled: Boolean)
 

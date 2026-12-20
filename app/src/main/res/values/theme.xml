@@ -3,6 +3,7 @@
     <color name="panel">#FFFFFF</color>
     <color name="text">#251E19</color>
     <color name="muted">#635248</color>
+    <color name="destructive">#B3261E</color>
     <color name="accent">#A24222</color>
     <color name="added_app">#737373</color>
     <color name="line">#E5D7C9</color>
