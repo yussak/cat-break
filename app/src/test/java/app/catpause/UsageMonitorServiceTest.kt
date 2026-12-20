@@ -17,6 +17,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageView
+import android.widget.TextView
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -221,6 +222,60 @@ class UsageMonitorServiceTest {
         advance(1)
         assertTrue(overlays().isEmpty())
 
+        power.turnScreenOn(true)
+        advance(0)
+        openWindow(TARGET_APP)
+        assertCatAfter(60_000)
+    }
+
+    @Test
+    fun theCatLeavesAutomaticallyAfterFiveMinutesAndStartsAFreshLimit() {
+        openWindow(TARGET_APP)
+        assertCatAfter(60_000)
+        assertEquals("あと 5:00", breakCountdown())
+
+        advance(299_000)
+        assertEquals("あと 0:01", breakCountdown())
+        advance(1_000)
+        assertTrue(overlays().isEmpty())
+        assertNull(shadowOf(service).nextStartedActivity)
+
+        assertCatAfter(61_000)
+    }
+
+    @Test
+    fun aBreakKeepsCountingDownOnHomeAndOnlyBlocksItsTarget() {
+        registerHome()
+        preferences.setLimit(OTHER_APP.packageName, 60)
+        openWindow(TARGET_APP)
+        assertCatAfter(60_000)
+
+        openWindow(HOME_APP)
+        advance(8_000)
+        assertTrue(overlays().isEmpty())
+        openWindow(OTHER_APP)
+        advance(8_000)
+        assertTrue(overlays().isEmpty())
+        openWindow(TARGET_APP)
+        assertEquals("あと 4:41", breakCountdown())
+    }
+
+    @Test
+    fun theBreakSurvivesALockAndCanExpireWhileTheScreenIsOff() {
+        openWindow(TARGET_APP)
+        assertCatAfter(60_000)
+        val power = shadowOf(service.getSystemService(PowerManager::class.java))
+        power.turnScreenOn(false)
+        advance(30_000)
+        assertTrue(overlays().isEmpty())
+
+        power.turnScreenOn(true)
+        advance(0)
+        openWindow(TARGET_APP)
+        assertEquals("あと 4:29", breakCountdown())
+
+        power.turnScreenOn(false)
+        advance(280_000)
         power.turnScreenOn(true)
         advance(0)
         openWindow(TARGET_APP)
@@ -438,6 +493,9 @@ class UsageMonitorServiceTest {
     private fun advance(milliseconds: Long) {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(milliseconds))
     }
+
+    private fun breakCountdown(): String =
+        overlays().single().findViewById<TextView>(R.id.break_countdown).text.toString()
 
     private fun overlays(): List<View> {
         val windows = service.getSystemService(WindowManager::class.java)

@@ -36,6 +36,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
 import kotlin.math.abs
 
@@ -61,6 +62,7 @@ class UsageMonitorService : Service() {
     private var overlay: View? = null
 
     private val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        sessions.keys.retainAll(preferences.appLimits.keys)
         restartPolling()
         if (!preferences.enabled || preferences.appLimits.isEmpty()) stopSelf()
     }
@@ -115,14 +117,14 @@ class UsageMonitorService : Service() {
     private fun restartPolling() {
         handler.removeCallbacks(poll)
         queryEnd = null
-        resetSessions()
+        resetUsage()
         if (running && screenIsAvailable()) handler.post(poll)
     }
 
     private fun pollForegroundApp() {
         if (!running) return
         if (!preferences.enabled || !hasMonitoringPermissions()) {
-            resetSessions()
+            resetUsage()
             stopSelf()
             return
         }
@@ -133,20 +135,21 @@ class UsageMonitorService : Service() {
 
         // Allow the system time to record a transition before deciding whether to draw a cat.
         val until = System.currentTimeMillis() - EVENT_DELAY_MILLIS
-        val observedAt = SystemClock.elapsedRealtime() - EVENT_DELAY_MILLIS
+        val now = SystemClock.elapsedRealtime()
+        val observedAt = now - EVENT_DELAY_MILLIS
         val previousEnd = queryEnd
         if (previousEnd != null &&
             abs((until - previousEnd) - (observedAt - lastObservation)) > CLOCK_JUMP_MILLIS
         ) {
             queryEnd = null
-            resetSessions()
+            resetUsage()
         }
         val from = queryEnd
         if (until > (from ?: 0L)) {
             val events = usageStats.queryEvents(from ?: (until - INITIAL_LOOKBACK_MILLIS), until)
             if (events == null) {
                 queryEnd = null
-                resetSessions()
+                resetUsage()
             } else {
                 val event = UsageEvents.Event()
                 while (events.hasNextEvent() && events.getNextEvent(event)) {
@@ -165,12 +168,17 @@ class UsageMonitorService : Service() {
         val target = activeTarget
         val session = activeSession
         val limit = target?.let(preferences::limitFor)
-        if (limit != null && foreground?.packageName == target &&
-            session != null && session.remaining(observedAt, limit * 1_000L) == 0L
-        ) {
-            showOverlay(session)
+        var breakRemaining = session?.breakRemaining(now) ?: 0L
+        if (session != null && limit != null && foreground?.packageName == target) {
+            if (breakRemaining == 0L && session.remaining(observedAt, limit * 1_000L) == 0L) {
+                session.startBreak(now, BREAK_DURATION_MILLIS)
+                breakRemaining = BREAK_DURATION_MILLIS
+            }
+            if (breakRemaining > 0L) showOverlay(session, breakRemaining)
         }
-        if (foreground == null && pausedAt?.let { observedAt - it >= TRANSITION_GRACE_MILLIS } == true) {
+        val leftForeground = foreground == null &&
+            pausedAt?.let { observedAt - it >= TRANSITION_GRACE_MILLIS } == true
+        if (breakRemaining == 0L || leftForeground) {
             removeOverlay()
         }
         handler.postDelayed(poll, POLL_MILLIS)
@@ -180,7 +188,7 @@ class UsageMonitorService : Service() {
         confirmAppSwitch(time)
         when (event.eventType) {
             UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.KEYGUARD_SHOWN -> {
-                resetSessions()
+                resetUsage()
             }
             UsageEvents.Event.ACTIVITY_RESUMED -> {
                 val app = event.packageName ?: return
@@ -270,14 +278,18 @@ class UsageMonitorService : Service() {
             .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
     }
 
-    private fun showOverlay(session: UsageSession) {
-        if (overlay != null) return
+    private fun showOverlay(session: UsageSession, breakRemaining: Long) {
+        overlay?.let { view ->
+            updateBreakCountdown(view, breakRemaining)
+            return
+        }
         val theme = ContextThemeWrapper(overlayContext, R.style.Theme_CatPause)
         // WindowManager supplies the root layout parameters when it attaches the overlay.
         @SuppressLint("InflateParams")
         val view = LayoutInflater.from(theme).inflate(R.layout.pause_overlay, null)
         view.accessibilityPaneTitle = getString(R.string.app_name)
         view.findViewById<ImageView>(R.id.break_cat).setImageResource(CAT_DRAWABLES.random())
+        updateBreakCountdown(view, breakRemaining)
         view.findViewById<HoldButton>(R.id.move_cat_button).onConfirmed = {
             session.acknowledgeInterruption()
             try {
@@ -319,6 +331,12 @@ class UsageMonitorService : Service() {
         }
     }
 
+    private fun updateBreakCountdown(view: View, remainingMillis: Long) {
+        val seconds = (remainingMillis + 999L) / 1_000L
+        view.findViewById<TextView>(R.id.break_countdown).text =
+            getString(R.string.break_countdown, seconds / 60L, seconds % 60L)
+    }
+
     private fun removeOverlay() {
         val view = overlay ?: return
         overlay = null
@@ -333,9 +351,9 @@ class UsageMonitorService : Service() {
         removeOverlay()
     }
 
-    private fun resetSessions() {
+    private fun resetUsage() {
         foreground = null
-        sessions.clear()
+        sessions.values.forEach(UsageSession::resetUsage)
         leaveTarget()
     }
 
@@ -344,6 +362,7 @@ class UsageMonitorService : Service() {
         const val NOTIFICATION_ID = 1
         const val CHANNEL_ID = "app-monitor"
         const val POLL_MILLIS = 1_000L
+        const val BREAK_DURATION_MILLIS = 5 * 60_000L
         const val TRANSITION_GRACE_MILLIS = 1_000L
         const val EVENT_DELAY_MILLIS = 250L
         const val INITIAL_LOOKBACK_MILLIS = 15_000L

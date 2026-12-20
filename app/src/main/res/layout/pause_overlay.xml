@@ -22,6 +22,18 @@
             android:importantForAccessibility="no"
             tools:src="@drawable/cat_tabby" />
 
+        <TextView
+            android:id="@+id/break_countdown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFeatureSettings="tnum"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:textColor="@color/text"
+            android:textSize="26sp"
+            tools:text="あと 5:00" />
+
         <app.catpause.HoldButton
             android:id="@+id/move_cat_button"
             android:layout_width="wrap_content"

@@ -8,6 +8,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -44,9 +45,13 @@ class CatBreakTest {
         counter(1)
         assertCatStaysHidden(5_000)
         requireObject(catButton, 12_000)
+        val countdown = By.res(APP, "break_countdown")
+        val initialTime = requireObject(countdown).text
+        assertTrue(initialTime.matches(Regex("あと [0-5]:[0-5][0-9]")))
 
         holdCat(4_000)
         requireObject(catButton)
+        assertNotEquals(initialTime, requireObject(countdown).text)
         holdCat(5_500)
         assertTrue("The cat should disappear after the full hold", device.wait(Until.gone(catButton), UI_TIMEOUT))
         requireObject(By.pkg(device.launcherPackageName))

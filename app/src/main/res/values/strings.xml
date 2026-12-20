@@ -23,6 +23,7 @@
     <string name="open_usage_settings">使用状況へのアクセスを設定</string>
     <string name="open_overlay_settings">他のアプリの上に表示を設定</string>
     <string name="settings_unavailable">設定画面を開けませんでした</string>
+    <string name="break_countdown">あと %1$d:%2$02d</string>
     <string name="move_cat">退いてもらう</string>
     <string name="move_cat_hint">5秒押し続けるとホームに戻ります</string>
     <string name="home_unavailable">端末のホーム操作で戻ってください</string>
