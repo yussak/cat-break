@@ -12,6 +12,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
+import android.text.InputType
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -322,13 +323,9 @@ class UsageMonitorServiceTest {
     @Test
     fun openingTheLimitDialogSelectsTheCurrentMinutesForReplacement() {
         preferences.setLimit(TARGET_APP.packageName, 30 * 60)
-        val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
-        try {
-            settings.get().findViewById<Button>(R.id.limit_button).performClick()
-            shadowOf(Looper.getMainLooper()).idle()
-            val dialog = ShadowAlertDialog.getLatestAlertDialog()
-            val field = dialog.findViewById<EditText>(R.id.limit_minutes)
+        withLimitDialog { dialog, field ->
             assertTrue(field.hasFocus())
+            assertEquals(InputType.TYPE_CLASS_NUMBER, field.inputType and InputType.TYPE_MASK_CLASS)
             assertEquals("30", field.text.toString())
             assertEquals(0, field.selectionStart)
             assertEquals(field.length(), field.selectionEnd)
@@ -340,8 +337,38 @@ class UsageMonitorServiceTest {
             assertEquals("15", field.text.toString())
             dialog.cancel()
             assertEquals(30 * 60, preferences.limitFor(TARGET_APP.packageName))
-        } finally {
-            settings.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun invalidMinutesKeepTheTenSecondLimitUntilCorrectedToOneMinute() {
+        preferences.setLimit(TARGET_APP.packageName, 10)
+        withLimitDialog { dialog, field ->
+            val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            assertEquals("", field.text.toString())
+
+            for (input in listOf("", "0", "1441", "2147483648")) {
+                field.setText(input)
+                save.performClick()
+                assertTrue("Dialog closed for '$input'", dialog.isShowing)
+                assertEquals(service.getString(R.string.invalid_minutes), field.error?.toString())
+                assertEquals(10, preferences.limitFor(TARGET_APP.packageName))
+            }
+
+            field.setText("1")
+            save.performClick()
+            assertFalse(dialog.isShowing)
+            assertEquals(60, preferences.limitFor(TARGET_APP.packageName))
+        }
+    }
+
+    @Test
+    fun replacingTheSelectedMinutesWithTheMaximumSavesAFullDay() {
+        withLimitDialog { dialog, field ->
+            field.text.replace(field.selectionStart, field.selectionEnd, "1440")
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            assertFalse(dialog.isShowing)
+            assertEquals(24 * 60 * 60, preferences.limitFor(TARGET_APP.packageName))
         }
     }
 
@@ -515,6 +542,19 @@ class UsageMonitorServiceTest {
         openWindow(OTHER_APP)
         advance(5_000)
         assertNull(shadowOf(service).nextStartedActivity)
+    }
+
+    private fun withLimitDialog(check: (AlertDialog, EditText) -> Unit) {
+        val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
+        try {
+            settings.get().findViewById<Button>(R.id.limit_button).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            val dialog = ShadowAlertDialog.getLatestAlertDialog()
+            val field = dialog.findViewById<EditText>(R.id.limit_minutes)
+            check(dialog, field)
+        } finally {
+            settings.pause().stop().destroy()
+        }
     }
 
     private fun touch(button: Button, pressedAt: Long, action: Int, x: Float = 1f) {
