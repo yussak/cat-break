@@ -15,11 +15,21 @@
         android:paddingEnd="24dp"
         android:paddingBottom="24dp">
 
-        <ImageView
+        <FrameLayout
             android:layout_width="96dp"
             android:layout_height="96dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/cat" />
+            android:background="@drawable/settings_cat_background"
+            android:clipToOutline="true"
+            android:importantForAccessibility="no">
+
+            <!-- Frame the face from the existing break-screen illustration. -->
+            <ImageView
+                android:layout_width="176dp"
+                android:layout_height="176dp"
+                android:layout_gravity="top|center_horizontal"
+                android:importantForAccessibility="no"
+                android:src="@drawable/cat_tabby" />
+        </FrameLayout>
 
         <TextView
             android:layout_width="match_parent"
