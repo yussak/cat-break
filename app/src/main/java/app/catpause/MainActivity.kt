@@ -14,6 +14,7 @@ import android.text.TextWatcher
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -275,7 +276,7 @@ open class MainActivity : Activity() {
             if (seconds >= 60) {
                 setText(String.format(Locale.getDefault(), "%d", seconds / 60))
             }
-            selectAll()
+            requestFocus()
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.app_limit_title, label))
@@ -288,7 +289,9 @@ open class MainActivity : Activity() {
             refresh()
             dialog.dismiss()
         }
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
         dialog.setOnShowListener {
+            field.selectAll()
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val minutes = field.text.toString().toIntOrNull()
                 if (minutes == null || minutes !in SettingsRepository.MIN_MINUTES..SettingsRepository.MAX_MINUTES) {

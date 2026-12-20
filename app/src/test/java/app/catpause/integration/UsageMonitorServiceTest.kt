@@ -320,6 +320,32 @@ class UsageMonitorServiceTest {
     }
 
     @Test
+    fun openingTheLimitDialogSelectsTheCurrentMinutesForReplacement() {
+        preferences.setLimit(TARGET_APP.packageName, 30 * 60)
+        val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
+        try {
+            settings.get().findViewById<Button>(R.id.limit_button).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            val dialog = ShadowAlertDialog.getLatestAlertDialog()
+            val field = dialog.findViewById<EditText>(R.id.limit_minutes)
+            assertTrue(field.hasFocus())
+            assertEquals("30", field.text.toString())
+            assertEquals(0, field.selectionStart)
+            assertEquals(field.length(), field.selectionEnd)
+            assertEquals(
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE,
+                checkNotNull(dialog.window).attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE
+            )
+            field.text.replace(field.selectionStart, field.selectionEnd, "15")
+            assertEquals("15", field.text.toString())
+            dialog.cancel()
+            assertEquals(30 * 60, preferences.limitFor(TARGET_APP.packageName))
+        } finally {
+            settings.pause().stop().destroy()
+        }
+    }
+
+    @Test
     fun aTenSecondLimitPersistsAndDisplaysTheCatOnTheNextPoll() {
         val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
         try {
