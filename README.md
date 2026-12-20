@@ -54,6 +54,8 @@ cat breakを開いたときと、画面を開いたままの間は約1分ごと�
 
 ## ソースからビルドする
 
+[レイヤー構成と監視処理の流れ](docs/architecture.md)
+
 JDK 21、Android SDK Platform 36、Android SDK Build-Tools 35.0.0 を用意し、`ANDROID_HOME` をAndroid SDKに設定します。
 
 ```sh

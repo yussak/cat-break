@@ -3,6 +3,7 @@ package app.catpause
 import android.content.pm.PackageInfo
 import android.content.pm.Signature
 import android.content.pm.SigningInfo
+import app.catpause.infrastructure.GitHubUpdates
 import java.io.IOException
 import org.json.JSONArray
 import org.json.JSONObject

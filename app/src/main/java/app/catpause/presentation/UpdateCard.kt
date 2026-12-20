@@ -1,4 +1,4 @@
-package app.catpause
+package app.catpause.presentation
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -10,6 +10,10 @@ import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
+import app.catpause.R
+import app.catpause.application.AppRelease
+import app.catpause.application.AppUpdateSource
+import app.catpause.infrastructure.UpdateInstaller
 import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors

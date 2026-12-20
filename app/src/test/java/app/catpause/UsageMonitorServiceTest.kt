@@ -1,7 +1,7 @@
 package app.catpause
 
-import android.app.AppOpsManager
 import android.app.AlertDialog
+import android.app.AppOpsManager
 import android.app.KeyguardManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
@@ -20,6 +20,9 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ListView
 import android.widget.TextView
+import app.catpause.application.AppRelease
+import app.catpause.application.AppUpdateSource
+import app.catpause.infrastructure.PausePreferences
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals

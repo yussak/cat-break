@@ -1,8 +1,13 @@
-package app.catpause
+package app.catpause.infrastructure
 
 import android.content.Context
+import app.catpause.application.SettingsRepository
+import app.catpause.application.SettingsRepository.Companion.DEBUG_LIMIT_SECONDS
+import app.catpause.application.SettingsRepository.Companion.DEFAULT_LIMIT_SECONDS
+import app.catpause.application.SettingsRepository.Companion.MAX_MINUTES
+import app.catpause.application.SettingsRepository.Companion.MIN_MINUTES
 
-internal class PausePreferences(context: Context) {
+internal class PausePreferences(context: Context) : SettingsRepository {
     val storage = context.getSharedPreferences("monitoring", Context.MODE_PRIVATE)
 
     init {
@@ -28,7 +33,7 @@ internal class PausePreferences(context: Context) {
         }
     }
 
-    val appLimits: Map<String, Int>
+    override val appLimits: Map<String, Int>
         get() = storage.all.mapNotNull { (key, value) ->
             if (key.startsWith(LIMIT_PREFIX) && value is Int) {
                 key.removePrefix(LIMIT_PREFIX) to value
@@ -37,26 +42,22 @@ internal class PausePreferences(context: Context) {
             }
         }.toMap()
 
-    fun limitFor(packageName: String): Int? =
+    override fun limitFor(packageName: String): Int? =
         storage.getInt(LIMIT_PREFIX + packageName, 0).takeIf { it > 0 }
 
-    fun setLimit(packageName: String, seconds: Int) {
+    override fun setLimit(packageName: String, seconds: Int) {
         storage.edit().putInt(LIMIT_PREFIX + packageName, seconds).apply()
     }
 
-    fun removeLimit(packageName: String) {
+    override fun removeLimit(packageName: String) {
         storage.edit().remove(LIMIT_PREFIX + packageName).apply()
     }
 
-    var enabled: Boolean
+    override var enabled: Boolean
         get() = storage.getBoolean("enabled", true)
         set(value) = storage.edit().putBoolean("enabled", value).apply()
 
     companion object {
         private const val LIMIT_PREFIX = "app_limit:"
-        const val DEBUG_LIMIT_SECONDS = 10
-        const val DEFAULT_LIMIT_SECONDS = 5 * 60
-        const val MIN_MINUTES = 1
-        const val MAX_MINUTES = 1_440
     }
 }

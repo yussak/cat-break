@@ -23,11 +23,19 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import app.catpause.application.AppUpdateSource
+import app.catpause.application.MonitoringStatus
+import app.catpause.application.SettingsRepository
+import app.catpause.application.monitoringStatus
+import app.catpause.infrastructure.GitHubUpdates
+import app.catpause.infrastructure.PausePreferences
+import app.catpause.infrastructure.defaultHomePackage
+import app.catpause.presentation.UpdateCard
 import java.text.Collator
 import java.util.Locale
 
 open class MainActivity : Activity() {
-    private lateinit var preferences: PausePreferences
+    private lateinit var preferences: SettingsRepository
     private lateinit var targetList: LinearLayout
     private lateinit var status: TextView
     private lateinit var usageSettings: Button
@@ -138,15 +146,16 @@ open class MainActivity : Activity() {
         usageSettings.visibility = if (usageAllowed) View.GONE else View.VISIBLE
         overlaySettings.visibility = if (overlayAllowed) View.GONE else View.VISIBLE
 
-        var message = when {
-            !preferences.enabled -> R.string.monitoring_off
-            !hasTargets -> R.string.monitoring_needs_target
-            !usageAllowed -> R.string.monitoring_needs_usage
-            !overlayAllowed -> R.string.monitoring_needs_overlay
-            else -> R.string.monitoring_active
+        val state = monitoringStatus(preferences.enabled, hasTargets, usageAllowed, overlayAllowed)
+        var message = when (state) {
+            MonitoringStatus.OFF -> R.string.monitoring_off
+            MonitoringStatus.NEEDS_TARGET -> R.string.monitoring_needs_target
+            MonitoringStatus.NEEDS_USAGE_ACCESS -> R.string.monitoring_needs_usage
+            MonitoringStatus.NEEDS_OVERLAY -> R.string.monitoring_needs_overlay
+            MonitoringStatus.ACTIVE -> R.string.monitoring_active
         }
         val monitor = Intent(this, UsageMonitorService::class.java)
-        if (message == R.string.monitoring_active) {
+        if (state == MonitoringStatus.ACTIVE) {
             try {
                 startForegroundService(monitor)
             } catch (_: IllegalStateException) {
@@ -262,7 +271,7 @@ open class MainActivity : Activity() {
     private fun chooseLimit(app: String, label: String) {
         val content = layoutInflater.inflate(R.layout.limit_dialog, null)
         val field = content.findViewById<EditText>(R.id.limit_minutes).apply {
-            val seconds = preferences.limitFor(app) ?: PausePreferences.DEFAULT_LIMIT_SECONDS
+            val seconds = preferences.limitFor(app) ?: SettingsRepository.DEFAULT_LIMIT_SECONDS
             if (seconds >= 60) {
                 setText(String.format(Locale.getDefault(), "%d", seconds / 60))
             }
@@ -275,14 +284,14 @@ open class MainActivity : Activity() {
             .setNegativeButton(android.R.string.cancel, null)
             .create()
         content.findViewById<Button>(R.id.ten_second_limit).setOnClickListener {
-            preferences.setLimit(app, PausePreferences.DEBUG_LIMIT_SECONDS)
+            preferences.setLimit(app, SettingsRepository.DEBUG_LIMIT_SECONDS)
             refresh()
             dialog.dismiss()
         }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val minutes = field.text.toString().toIntOrNull()
-                if (minutes == null || minutes !in PausePreferences.MIN_MINUTES..PausePreferences.MAX_MINUTES) {
+                if (minutes == null || minutes !in SettingsRepository.MIN_MINUTES..SettingsRepository.MAX_MINUTES) {
                     field.error = getString(R.string.invalid_minutes)
                     return@setOnClickListener
                 }
@@ -293,10 +302,4 @@ open class MainActivity : Activity() {
         }
         dialog.show()
     }
-}
-
-internal fun PackageManager.defaultHomePackage(): String? {
-    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-    return resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-        ?.takeUnless { it == "android" }
 }

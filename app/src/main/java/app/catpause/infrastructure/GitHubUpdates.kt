@@ -1,8 +1,10 @@
-package app.catpause
+package app.catpause.infrastructure
 
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import app.catpause.application.AppRelease
+import app.catpause.application.AppUpdateSource
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -15,19 +17,6 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import javax.net.ssl.HttpsURLConnection
 import org.json.JSONObject
-
-internal data class AppRelease(
-    val versionCode: Long,
-    val title: String,
-    val apkUrl: URI,
-    val size: Long,
-    val sha256: String
-)
-
-internal interface AppUpdateSource {
-    fun latest(): AppRelease?
-    fun download(release: AppRelease): File
-}
 
 internal class GitHubUpdates(private val context: Context) : AppUpdateSource {
     private val directory = File(context.cacheDir, "app-updates")
