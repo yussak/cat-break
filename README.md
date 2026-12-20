@@ -8,7 +8,7 @@ cat breakはAndroid 10以降で使える個人用アプリです。選んだア�
 
 <img src="docs/cat-break-settings.png" width="280" alt="Android 16で表示したトップ画面。寝そべる白黒猫のアイコン、対象アプリの一覧、監視の状態。">
 
-## スマホだけでインストールする
+## スマホでインストールする
 
 1. スマホで上のリンクから `cat-break.apk` をダウンロードし、ファイルを開いて「インストール」をタップします。
 2. インストール元の許可を求められたら、表示された設定で「この提供元のアプリを許可」をオンにして戻ります。[Pixel公式ヘルプ](https://support.google.com/pixelphone/answer/7391672?hl=ja)
