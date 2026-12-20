@@ -6,7 +6,7 @@ cat breakはAndroid 10以降で使える個人用アプリです。選んだア�
 
 ## トップ画面
 
-<img src="docs/cat-break-settings.png" width="280" alt="Android 16で表示したトップ画面。寝そべる白黒猫のアイコン、動作確認用の5秒を設定した対象アプリ、監視の状態。">
+<img src="docs/settings-e8b55215.png" width="280" alt="Android 16で表示したトップ画面。寝そべる白黒猫のアイコン、動作確認用の5秒を設定した対象アプリ、監視の状態。">
 
 ## スマホでインストールする
 
@@ -19,10 +19,10 @@ cat breakはAndroid 10以降で使える個人用アプリです。選んだア�
 ## 計測と猫の画面
 
 <p>
-  <img src="docs/cat-break-overlay-tabby.png" width="24%" alt="キジトラの休憩画面。残り時間と「退いてもらう」ボタン。">
-  <img src="docs/cat-break-overlay-calico.png" width="24%" alt="三毛猫の休憩画面。長押しでボタンの左側が濃くなったところ。">
-  <img src="docs/cat-break-overlay.png" width="24%" alt="白黒猫の休憩画面。長押しでボタンの半分ほどが濃くなったところ。">
-  <img src="docs/cat-break-overlay-tortoiseshell.png" width="24%" alt="サビ猫の休憩画面。長押しでボタンの右端近くまで色が変わったところ。">
+  <img src="docs/overlay-tabby-572942a6.png" width="24%" alt="キジトラの休憩画面。残り時間と「退いてもらう」ボタン。">
+  <img src="docs/overlay-calico-c7a40450.png" width="24%" alt="三毛猫の休憩画面。長押しでボタンの左側が濃くなったところ。">
+  <img src="docs/overlay-tuxedo-30a7278d.png" width="24%" alt="白黒猫の休憩画面。長押しでボタンの半分ほどが濃くなったところ。">
+  <img src="docs/overlay-tortoiseshell-50d65880.png" width="24%" alt="サビ猫の休憩画面。長押しでボタンの右端近くまで色が変わったところ。">
 </p>
 
 「退いてもらう」を押し続けると、ボタンの色が左から右へ濃くなります。5秒間押し続けると休憩が終わり、ホーム画面に戻ります。途中で指を離したり、ボタンの外に指を動かしたりすると色が元に戻り、休憩は続きます。
