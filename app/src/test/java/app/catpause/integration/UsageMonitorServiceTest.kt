@@ -1,4 +1,4 @@
-package app.catpause
+package app.catpause.integration
 
 import android.app.AlertDialog
 import android.app.AppOpsManager
@@ -20,6 +20,9 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ListView
 import android.widget.TextView
+import app.catpause.MainActivity
+import app.catpause.R
+import app.catpause.UsageMonitorService
 import app.catpause.application.AppRelease
 import app.catpause.application.AppUpdateSource
 import app.catpause.infrastructure.PausePreferences
