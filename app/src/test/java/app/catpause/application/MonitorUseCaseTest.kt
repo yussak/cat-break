@@ -1,7 +1,5 @@
-package app.catpause
+package app.catpause.application
 
-import app.catpause.application.BreakOverlay
-import app.catpause.application.MonitorUseCase
 import app.catpause.domain.MonitorEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
