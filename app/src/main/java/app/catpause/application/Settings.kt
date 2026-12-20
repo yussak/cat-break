@@ -8,7 +8,7 @@ internal interface SettingsRepository {
     fun removeLimit(packageName: String)
 
     companion object {
-        const val DEBUG_LIMIT_SECONDS = 10
+        const val DEBUG_LIMIT_SECONDS = 5
         const val DEFAULT_LIMIT_SECONDS = 5 * 60
         const val MIN_MINUTES = 1
         const val MAX_MINUTES = 1_440

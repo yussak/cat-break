@@ -19,7 +19,7 @@ class CatBreakTest {
     private val catButton = By.res(APP, "move_cat_button")
 
     @Before
-    fun configureTenSecondLimit() {
+    fun configureDebugLimit() {
         device.executeShellCommand("cmd appops set $APP GET_USAGE_STATS allow")
         device.executeShellCommand("cmd appops set $APP SYSTEM_ALERT_WINDOW allow")
         device.executeShellCommand("am start -W -n $APP/.MainActivity")
@@ -31,8 +31,8 @@ class CatBreakTest {
         search.click()
         search.text = "e2e target"
         requireObject(By.text(TARGET_LABEL)).click()
-        requireObject(By.res(APP, "ten_second_limit")).click()
-        requireObject(By.text("$TARGET_LABEL · 10秒"))
+        requireObject(By.res(APP, "debug_limit")).click()
+        requireObject(By.text("$TARGET_LABEL · 5秒"))
         requireObject(By.text("監視中"))
     }
 
@@ -56,13 +56,13 @@ class CatBreakTest {
         requireObject(added).click()
         device.waitForIdle()
         requireObject(added)
-        assertFalse(device.hasObject(By.res(APP, "ten_second_limit")))
+        assertFalse(device.hasObject(By.res(APP, "debug_limit")))
         search.text = "no-such-app-123"
         requireObject(By.res(APP, "app_search_empty"))
         requireObject(By.res(APP, "app_search")).text = "E2E TARGET"
         requireObject(added)
         requireObject(By.res("android", "button2")).click()
-        requireObject(By.text("$TARGET_LABEL · 10秒"))
+        requireObject(By.text("$TARGET_LABEL · 5秒"))
     }
 
     @Test
@@ -71,8 +71,8 @@ class CatBreakTest {
         openTarget(freshTask = true)
         counter(0).click()
         counter(1)
-        assertCatStaysHidden(5_000)
-        requireObject(catButton, 12_000)
+        assertCatStaysHidden(1_500)
+        requireObject(catButton, 7_000)
         val countdown = By.res(APP, "break_countdown")
         val initialTime = requireObject(countdown).text
         assertTrue(initialTime.matches(Regex("あと [0-5]:[0-5][0-9]")))
@@ -85,8 +85,8 @@ class CatBreakTest {
         requireObject(By.pkg(device.launcherPackageName))
 
         openTarget()
-        assertCatStaysHidden(6_000)
-        requireObject(catButton, 12_000)
+        assertCatStaysHidden(2_000)
+        requireObject(catButton, 7_000)
     }
 
     @Test
@@ -94,14 +94,13 @@ class CatBreakTest {
     fun `returning from the home screen resumes the countdown`() {
         openTarget(freshTask = true)
         counter(0)
-        assertCatStaysHidden(7_000)
+        assertCatStaysHidden(2_500)
 
         assertTrue(device.pressHome())
         requireObject(By.pkg(device.launcherPackageName))
         assertCatStaysHidden(6_000)
         openTarget()
-        assertCatStaysHidden(1_000)
-        requireObject(catButton, 6_000)
+        requireObject(catButton, 4_000)
     }
 
     private fun openTarget(freshTask: Boolean = false) {

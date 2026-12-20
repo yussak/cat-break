@@ -15,10 +15,10 @@
         android:inputType="number" />
 
     <Button
-        android:id="@+id/ten_second_limit"
+        android:id="@+id/debug_limit"
         style="?android:attr/borderlessButtonStyle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:minHeight="48dp"
-        android:text="@string/debug_ten_seconds" />
+        android:text="@string/debug_limit" />
 </LinearLayout>

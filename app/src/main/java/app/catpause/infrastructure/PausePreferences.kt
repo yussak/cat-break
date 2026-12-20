@@ -24,7 +24,7 @@ internal class PausePreferences(context: Context) : SettingsRepository {
                 .apply()
         }
         val previousDebugLimits = storage.all.filter { (key, value) ->
-            key.startsWith(LIMIT_PREFIX) && value == 5
+            key.startsWith(LIMIT_PREFIX) && value == 10
         }
         if (previousDebugLimits.isNotEmpty()) {
             val editor = storage.edit()

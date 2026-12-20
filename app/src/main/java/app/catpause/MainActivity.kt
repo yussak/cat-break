@@ -284,7 +284,7 @@ open class MainActivity : Activity() {
             .setPositiveButton(R.string.save, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
-        content.findViewById<Button>(R.id.ten_second_limit).setOnClickListener {
+        content.findViewById<Button>(R.id.debug_limit).setOnClickListener {
             preferences.setLimit(app, SettingsRepository.DEBUG_LIMIT_SECONDS)
             refresh()
             dialog.dismiss()
