@@ -36,7 +36,7 @@ cat breakはAndroid 10以降で使える個人用アプリです。選んだア�
 | 休憩中にホームや別アプリに移る | 休憩のカウントダウンは続きます。休憩開始から5分以内に対象アプリに戻ると、猫と休憩の残り時間が表示されます。 |
 | 画面が消灯する、端末をロックする | 全対象アプリの利用時間をリセットします。開始済みの休憩は消灯中・ロック中も進みます。 |
 
-cat breakは「使用状況へのアクセス」で前面のアプリを約1秒おきに確認し、「他のアプリの上に表示」で猫の画面を出します。動画の切り替えなどで一時的に画面が変わっても、1秒未満で同じ対象アプリに戻ると、その間も利用時間に含める場合があります。
+cat breakは「使用状況へのアクセス」で前面のアプリを約1秒おきに確認し、「他のアプリの上に表示」で猫の画面を出します。
 
 cat breakは対象アプリ、上限時間、監視のオン・オフを端末内に保存します。利用時間と休憩の残り時間はメモリに保持され、監視サービスが再起動するとリセットされます。
 
@@ -51,17 +51,13 @@ cat breakは画面を開いたときに公開リリースを確認し、画面�
 - Androidのインストール確認や Google Play プロテクトの画面が出たら、その案内に従います。
 - APKから手動で更新する場合は、スマホで最新版をダウンロードし、ファイルを開いて「更新」を選びます。上書き更新で対象アプリと上限の設定を引き継げます。[最新版APKの固定URL](https://github.com/yussak/cat-break/releases/latest/download/cat-break.apk)
 
-0.1.6以前から更新した場合は、cat breakを開いて「使用状況へのアクセス」と「他のアプリの上に表示」を許可します。
-
-Privateリポジトリで運用する場合は、スマホのブラウザでGitHubにログインし、固定URLから更新します。ログインにはリポジトリの閲覧権限があるアカウントを使います。
-
 ## GitHub Actionsで配布する
 
 `main` にpushすると **Release APK** が実行されます。テストとLintに通ると、署名済みの `cat-break.apk` がGitHub Releasesに公開されます。
 
 手動で配布するときは **Actions → Release APK → Run workflow** を開き、ブランチに `main` を選びます。
 
-アプリIDは `app.catpause` です。配布時の `versionCode` はワークフローの実行番号に4を足した値です。手動でワークフローを新たに実行した場合も実行番号は進みます。すでにAPKを配布した回のワークフローを再実行した場合は公開をスキップします。
+アプリIDは `app.catpause` です。
 
 署名鍵の準備が必要な場合は[署名設定](docs/apk-signing.md)を参照してください。
 
@@ -81,10 +77,7 @@ JDK 21、Android SDK Platform 36、Android SDK Build-Tools 35.0.0 を用意し�
 ./gradlew :app:testDebugUnitTest :app:lintDebug
 ```
 
-- JUnitで、上限到達、一時停止と再開、長押しを完了して対象アプリを離れた後のリセットを検証します。[UsageSessionTest.kt](app/src/test/java/app/catpause/UsageSessionTest.kt)
-- RobolectricでAndroid 16を模擬し、ホームや別アプリでの一時停止、消灯時の利用時間のリセット、5分後の自動解除、アプリ切り替え中や消灯中の休憩の継続、5秒間の長押しによる途中解除を検証します。[UsageMonitorServiceTest.kt](app/src/test/java/app/catpause/UsageMonitorServiceTest.kt)
-
-E2Eは **Actions → Android E2E → Run workflow** で実行できます。Android 16エミュレーターで、10秒後の猫の表示、休憩のカウントダウン、ホームに戻った後の利用時間の計測再開、5秒間の長押しによる途中解除を検証します。[CatBreakTest.kt](app/src/androidTest/java/app/catpause/e2e/CatBreakTest.kt)
+E2Eは **Actions → Android E2E → Run workflow** で実行できます。
 
 ローカルのテスト用エミュレーターで実行する場合は、検証用の `e2e-target` アプリを先にインストールします。
 
