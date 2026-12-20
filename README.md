@@ -61,6 +61,8 @@ cat breakは画面を開いたときに公開リリースを確認し、画面�
 
 ## ソースからビルドする
 
+[レイヤー構成と監視処理の流れ](docs/architecture.md)
+
 JDK 21、Android SDK Platform 36、Android SDK Build-Tools 35.0.0 を用意し、`ANDROID_HOME` をAndroid SDKに設定します。
 
 ```sh

@@ -1,4 +1,4 @@
-package app.catpause
+package app.catpause.domain
 
 internal class UsageSession {
     private var foregroundSince: Long? = null

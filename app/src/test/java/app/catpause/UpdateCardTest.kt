@@ -7,6 +7,10 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
+import app.catpause.application.AppRelease
+import app.catpause.application.AppUpdateSource
+import app.catpause.infrastructure.UpdateInstaller
+import app.catpause.presentation.UpdateCard
 import com.google.common.util.concurrent.MoreExecutors
 import java.io.File
 import java.net.URI

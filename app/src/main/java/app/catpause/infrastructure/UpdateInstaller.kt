@@ -1,13 +1,13 @@
-package app.catpause
+package app.catpause.infrastructure
 
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import app.catpause.UpdateInstallReceiver
 import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -133,11 +133,5 @@ internal class UpdateInstaller(
 
         fun forApp(context: Context): UpdateInstaller =
             shared ?: UpdateInstaller(context).also { shared = it }
-    }
-}
-
-class UpdateInstallReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        UpdateInstaller.forApp(context).onResult(intent)
     }
 }
