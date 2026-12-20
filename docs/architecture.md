@@ -9,47 +9,37 @@ Android が生成する `MainActivity`、`UsageMonitorService`、`UpdateInstallR
 | `infrastructure` | Android の利用イベントの読み取り、SharedPreferences への保存、GitHub からの APK 取得とインストールを担当します。 |
 | `presentation` | 猫の表示、残り時間の描画、長押し操作の受付、更新カードの表示を担当します。 |
 
-## 監視機能の構成図
+## アーキテクチャ構成図
 
-実線は呼び出し元から利用先へ、破線は実装クラスからインターフェースへ向かいます。たとえば、`MonitorUseCase` は `BreakOverlay` を通じて猫の表示を指示し、実際の描画は `CatOverlayController` が担当します。
+矢印は各レイヤーがやり取りする指示やデータの流れを示します。
 
 ```mermaid
 flowchart TB
-    subgraph entry["Android の起点 · app.catpause"]
-        activity["MainActivity"]
-        service["UsageMonitorService"]
-        activity -->|監視の開始・停止| service
-    end
+    ENTRY["【Android エントリーポイント】<br/><br/>MainActivity：設定画面<br/>UsageMonitorService：常駐監視サービス"]
 
-    subgraph infra["infrastructure · 端末との接続"]
-        prefs["PausePreferences"]
-        reader["UsageEventReader"]
-    end
+    P["【Presentation Layer】<br/>プレゼンテーション層<br/>━━━━━━━━━━━━━━━━━━<br/>CatOverlayController：猫の表示・非表示<br/>UpdateCard：アップデート画面"]
 
-    subgraph app["application · 監視の制御"]
-        settings["SettingsRepository"]
-        monitor["MonitorUseCase"]
-        overlay["BreakOverlay"]
-        monitor -->|表示・非表示| overlay
-    end
+    A["【Application Layer】<br/>アプリケーション層<br/>━━━━━━━━━━━━━━━━━━<br/>MonitorUseCase：監視処理の制御<br/>BreakOverlay：猫の表示指示<br/>SettingsRepository：設定の読み書きの窓口<br/>AppUpdateSource：更新情報取得の窓口"]
 
-    subgraph domain["domain · 利用時間と休憩の判定"]
-        machine["MonitorStateMachine"]
-        session["UsageSession"]
-        machine -->|アプリごとに計測| session
-    end
+    D["【Domain Layer】<br/>ドメイン層<br/>━━━━━━━━━━━━━━━━━━<br/>MonitorStateMachine：状態遷移・休憩判定<br/>UsageSession：利用時間・休憩時間の管理"]
 
-    subgraph ui["presentation · 猫の描画"]
-        cat["CatOverlayController"]
-    end
+    I["【Infrastructure Layer】<br/>インフラストラクチャ層<br/>━━━━━━━━━━━━━━━━━━<br/>UsageEventReader：利用イベント取得<br/>PausePreferences：設定の保存・読込<br/>GitHubUpdates：APK取得<br/>UpdateInstaller：APKインストール"]
 
-    activity -->|設定の読み書き| settings
-    prefs -.->|実装| settings
-    service -->|設定の取得・変更監視| prefs
-    service -->|イベントの取得| reader
-    service -->|上限の設定・定期判定| monitor
-    monitor -->|イベントと時刻| machine
-    cat -.->|実装| overlay
+    OS["Android OS"]
+    DB[("SharedPreferences")]
+    GH["GitHub Releases"]
+
+    ENTRY -->|画面の生成・管理| P
+    ENTRY -->|監視開始・定期実行| A
+    ENTRY -->|利用状況・設定の取得| I
+    P -->|更新情報の取得依頼| A
+    A -->|猫の表示・非表示を指示| P
+    A -->|利用時間の計算・制限判定を依頼| D
+    D -->|休憩の要否・残り時間を返す| A
+    A -->|設定の保存・更新情報の取得を依頼| I
+    I -->|利用状況の照会・APKインストール| OS
+    I -->|設定の読み書き| DB
+    I -->|最新版の確認・ダウンロード| GH
 ```
 
 ## 監視の流れ
