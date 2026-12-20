@@ -42,6 +42,25 @@ class CatBreakTest {
     }
 
     @Test
+    fun searchingForAnAddedAppShowsItsStatusAndKeepsTheLimit() {
+        requireObject(By.res(APP, "target_button")).click()
+        val search = requireObject(By.res(APP, "app_search"))
+        search.click()
+        search.text = "e2e target"
+        val added = By.text("$TARGET_LABEL（追加済み）")
+        requireObject(added).click()
+        device.waitForIdle()
+        requireObject(added)
+        assertFalse(device.hasObject(By.res(APP, "ten_second_limit")))
+        search.text = "no-such-app-123"
+        requireObject(By.res(APP, "app_search_empty"))
+        requireObject(By.res(APP, "app_search")).text = "E2E TARGET"
+        requireObject(added)
+        requireObject(By.res("android", "button2")).click()
+        requireObject(By.text("$TARGET_LABEL · 10秒"))
+    }
+
+    @Test
     fun catAppearsAtTheLimitAndTheFullHoldReturnsToHome() {
         openTarget(freshTask = true)
         counter(0).click()

@@ -377,6 +377,15 @@ class UsageMonitorServiceTest {
             assertEquals(2, list.adapter.count)
             assertEquals("Calendar", list.adapter.getItem(0).toString())
 
+            search.setText("configured")
+            assertEquals(1, list.adapter.count)
+            assertEquals("Configured（追加済み）", list.adapter.getItem(0).toString())
+            assertEquals(View.GONE, empty.visibility)
+            assertFalse(list.adapter.isEnabled(0))
+            list.performItemClick(null, 0, list.adapter.getItemId(0))
+            assertTrue(picker.isShowing)
+            assertEquals(mapOf(TARGET_APP.packageName to 60), preferences.appLimits)
+
             search.setText("missing")
             assertEquals(0, list.adapter.count)
             assertEquals(View.VISIBLE, empty.visibility)

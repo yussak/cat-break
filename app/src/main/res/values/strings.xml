@@ -3,6 +3,7 @@
     <string name="target_label">対象アプリ</string>
     <string name="add_app">アプリを追加</string>
     <string name="search_apps">アプリを検索</string>
+    <string name="app_already_added">%1$s（追加済み）</string>
     <string name="app_search_empty">該当するアプリが見つかりません</string>
     <string name="remove_app">外す</string>
     <string name="remove_app_description">%1$sを対象から外す</string>

@@ -183,7 +183,7 @@ open class MainActivity : Activity() {
         val collator = Collator.getInstance()
         val apps = packageManager.queryIntentActivities(launcherIntent, 0)
             .map { it.activityInfo.applicationInfo }
-            .filter { it.packageName != packageName && it.packageName != home && it.packageName !in configured }
+            .filter { it.packageName != packageName && it.packageName != home }
             .distinctBy { it.packageName }
             .map { it.packageName to packageManager.getApplicationLabel(it).toString() }
             .sortedWith { a, b -> collator.compare(a.second, b.second) }
@@ -196,11 +196,18 @@ open class MainActivity : Activity() {
         val labelCounts = apps.groupingBy { it.second }.eachCount()
         val choices = apps.map { (id, label) ->
             val displayText = if (labelCounts.getValue(label) > 1) "$label ($id)" else label
-            AppChoice(id, label, displayText)
+            val text = if (id in configured) getString(R.string.app_already_added, displayText) else displayText
+            AppChoice(id, label, text)
         }
         val content = layoutInflater.inflate(R.layout.app_picker, null)
         val list = content.findViewById<ListView>(R.id.app_picker_list)
-        val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, choices.toMutableList())
+        val initialChoices = choices.filterNot { it.packageName in configured }.ifEmpty { choices }
+        val adapter = object : ArrayAdapter<AppChoice>(
+            this, android.R.layout.simple_list_item_1, initialChoices.toMutableList()
+        ) {
+            override fun areAllItemsEnabled() = false
+            override fun isEnabled(position: Int) = requireNotNull(getItem(position)).packageName !in configured
+        }
         list.adapter = adapter
         list.emptyView = content.findViewById(R.id.app_search_empty)
 
@@ -210,6 +217,7 @@ open class MainActivity : Activity() {
             .setNegativeButton(android.R.string.cancel, null)
             .create()
         list.setOnItemClickListener { _, _, position, _ ->
+            if (!adapter.isEnabled(position)) return@setOnItemClickListener
             val choice = adapter.getItem(position) ?: return@setOnItemClickListener
             dialog.dismiss()
             chooseLimit(choice.packageName, choice.label)
@@ -222,7 +230,10 @@ open class MainActivity : Activity() {
                 val query = text?.toString().orEmpty().trim()
                 adapter.setNotifyOnChange(false)
                 adapter.clear()
-                adapter.addAll(choices.filter { it.label.contains(query, ignoreCase = true) })
+                val matches = if (query.isEmpty()) initialChoices else choices.filter {
+                    it.label.contains(query, ignoreCase = true)
+                }
+                adapter.addAll(matches)
                 adapter.notifyDataSetChanged()
                 list.setSelection(0)
             }
