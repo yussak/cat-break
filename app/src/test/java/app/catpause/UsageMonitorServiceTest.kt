@@ -234,13 +234,16 @@ class UsageMonitorServiceTest {
         assertCatAfter(60_000)
         assertEquals("あと 5:00", breakCountdown())
 
-        advance(299_000)
+        advance(299_500)
         assertEquals("あと 0:01", breakCountdown())
-        advance(1_000)
+        advance(1_500)
         assertTrue(overlays().isEmpty())
         assertNull(shadowOf(service).nextStartedActivity)
 
-        assertCatAfter(61_000)
+        advance(58_000)
+        assertTrue(overlays().isEmpty())
+        advance(3_000)
+        assertEquals(1, overlays().size)
     }
 
     @Test
@@ -261,7 +264,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun theBreakSurvivesALockAndCanExpireWhileTheScreenIsOff() {
+    fun theBreakSurvivesScreenOffAndCanExpireBeforeWake() {
         openWindow(TARGET_APP)
         assertCatAfter(60_000)
         val power = shadowOf(service.getSystemService(PowerManager::class.java))
@@ -436,7 +439,7 @@ class UsageMonitorServiceTest {
         advance(60_000)
         val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
         touch(button, SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN)
-        advance(4_000)
+        advance(3_000)
         openWindow(OTHER_APP)
         advance(5_000)
         assertNull(shadowOf(service).nextStartedActivity)
