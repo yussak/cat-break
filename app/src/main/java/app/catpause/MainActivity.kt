@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -196,17 +197,34 @@ open class MainActivity : Activity() {
         val labelCounts = apps.groupingBy { it.second }.eachCount()
         val choices = apps.map { (id, label) ->
             val displayText = if (labelCounts.getValue(label) > 1) "$label ($id)" else label
-            val text = if (id in configured) getString(R.string.app_already_added, displayText) else displayText
-            AppChoice(id, label, text)
+            AppChoice(id, label, displayText)
         }
         val content = layoutInflater.inflate(R.layout.app_picker, null)
         val list = content.findViewById<ListView>(R.id.app_picker_list)
-        val initialChoices = choices.filterNot { it.packageName in configured }.ifEmpty { choices }
         val adapter = object : ArrayAdapter<AppChoice>(
-            this, android.R.layout.simple_list_item_1, initialChoices.toMutableList()
+            this, R.layout.app_picker_row, R.id.choice_name, choices.toMutableList()
         ) {
             override fun areAllItemsEnabled() = false
             override fun isEnabled(position: Int) = requireNotNull(getItem(position)).packageName !in configured
+
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val row = super.getView(position, convertView, parent)
+                val available = isEnabled(position)
+                row.isEnabled = available
+                row.findViewById<TextView>(R.id.choice_name).apply {
+                    isEnabled = available
+                    setTextColor(getColor(if (available) R.color.text else R.color.added_app))
+                }
+                row.findViewById<TextView>(R.id.choice_status).apply {
+                    isEnabled = available
+                    setText(if (available) R.string.app_add_symbol else R.string.app_already_added)
+                    setTextColor(getColor(if (available) R.color.accent else R.color.added_app))
+                    textSize = if (available) 22f else 14f
+                    importantForAccessibility = if (available) View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                }
+                return row
+            }
         }
         list.adapter = adapter
         list.emptyView = content.findViewById(R.id.app_search_empty)
@@ -230,7 +248,7 @@ open class MainActivity : Activity() {
                 val query = text?.toString().orEmpty().trim()
                 adapter.setNotifyOnChange(false)
                 adapter.clear()
-                val matches = if (query.isEmpty()) initialChoices else choices.filter {
+                val matches = if (query.isEmpty()) choices else choices.filter {
                     it.label.contains(query, ignoreCase = true)
                 }
                 adapter.addAll(matches)

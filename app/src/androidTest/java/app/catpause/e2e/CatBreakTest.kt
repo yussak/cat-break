@@ -44,10 +44,13 @@ class CatBreakTest {
     @Test
     fun searchingForAnAddedAppShowsItsStatusAndKeepsTheLimit() {
         requireObject(By.res(APP, "target_button")).click()
+        val added = By.res(APP, "choice_status").text("追加済み")
+        requireObject(added).click()
+        device.waitForIdle()
+        requireObject(By.text(TARGET_LABEL))
         val search = requireObject(By.res(APP, "app_search"))
         search.click()
         search.text = "e2e target"
-        val added = By.text("$TARGET_LABEL（追加済み）")
         requireObject(added).click()
         device.waitForIdle()
         requireObject(added)
