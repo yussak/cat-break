@@ -2,6 +2,7 @@ package app.catpause.application
 
 internal interface SettingsRepository {
     var enabled: Boolean
+    var focusMode: Boolean
     val appLimits: Map<String, Int>
     fun limitFor(packageName: String): Int?
     fun setLimit(packageName: String, seconds: Int)
