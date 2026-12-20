@@ -1,89 +1,85 @@
 # cat break のレイヤー構成
 
-Android が生成する `MainActivity`、`UsageMonitorService`、`UpdateInstallReceiver` と XML から参照する `HoldButton` は、既存のクラス名を維持するため `app.catpause` に置きます。Activity と Service で各層の実装を組み合わせます。
-
-| パッケージ | 担当 |
-| --- | --- |
-| `domain` | `MonitorStateMachine` が対象アプリの切り替えを判定し、アプリごとの `UsageSession` が利用時間と休憩終了時刻を保持します。 |
-| `application` | `MonitorUseCase` がイベントを処理し、判定結果を `BreakOverlay` に伝えます。監視開始条件、設定と更新取得のインターフェースもここに置きます。 |
-| `infrastructure` | Android の利用イベントの読み取り、SharedPreferences への保存、GitHub からの APK 取得とインストールを担当します。 |
-| `presentation` | 猫の表示、残り時間の描画、長押し操作の受付、更新カードの表示を担当します。 |
+cat break は、アプリの利用時間を計算して休憩を判定する処理と、端末から利用状況を取得したり猫を表示したりする処理を分けています。アプリケーション層とドメイン層は Android API に依存しないため、端末がなくても判定ルールをテストできます。
 
 ## アーキテクチャ構成図
 
-矢印は各レイヤーがやり取りする指示やデータの流れを示します。
+各ボックスにレイヤー名と役割を、矢印に処理の依頼やデータの流れを示します。
 
 ```mermaid
 flowchart TB
-    ENTRY["【Android エントリーポイント】<br/><br/>MainActivity：設定画面<br/>UsageMonitorService：常駐監視サービス"]
+    ENTRY["【Android エントリーポイント】<br/>アプリの起動・ライフサイクル管理<br/>バックグラウンド監視"]
 
-    P["【Presentation Layer】<br/>プレゼンテーション層<br/>━━━━━━━━━━━━━━━━━━<br/>CatOverlayController：猫の表示・非表示<br/>UpdateCard：アップデート画面"]
+    P["【Presentation Layer】<br/>プレゼンテーション層<br/>━━━━━━━━━━━━━━━━━━<br/>設定画面の表示<br/>猫のオーバーレイ表示<br/>ユーザー操作の受付"]
 
-    A["【Application Layer】<br/>アプリケーション層<br/>━━━━━━━━━━━━━━━━━━<br/>MonitorUseCase：監視処理の制御<br/>BreakOverlay：猫の表示指示<br/>SettingsRepository：設定の読み書きの窓口<br/>AppUpdateSource：更新情報取得の窓口"]
+    A["【Application Layer】<br/>アプリケーション層<br/>━━━━━━━━━━━━━━━━━━<br/>監視処理の制御<br/>休憩処理の進行管理<br/>各レイヤーの連携"]
 
-    D["【Domain Layer】<br/>ドメイン層<br/>━━━━━━━━━━━━━━━━━━<br/>MonitorStateMachine：状態遷移・休憩判定<br/>UsageSession：利用時間・休憩時間の管理"]
+    D["【Domain Layer】<br/>ドメイン層<br/>━━━━━━━━━━━━━━━━━━<br/>利用時間の計算<br/>利用制限・休憩の判定<br/>状態遷移の管理"]
 
-    I["【Infrastructure Layer】<br/>インフラストラクチャ層<br/>━━━━━━━━━━━━━━━━━━<br/>UsageEventReader：利用イベント取得<br/>PausePreferences：設定の保存・読込<br/>GitHubUpdates：APK取得<br/>UpdateInstaller：APKインストール"]
+    I["【Infrastructure Layer】<br/>インフラストラクチャ層<br/>━━━━━━━━━━━━━━━━━━<br/>アプリ利用状況の取得<br/>設定の永続化<br/>アップデート処理"]
 
     OS["Android OS"]
-    DB[("SharedPreferences")]
-    GH["GitHub Releases"]
+    DB[("端末内ストレージ")]
+    DIST["アプリ配信サービス"]
 
-    ENTRY -->|画面の生成・管理| P
+    ENTRY -->|画面の管理| P
     ENTRY -->|監視開始・定期実行| A
-    ENTRY -->|利用状況・設定の取得| I
-    P -->|更新情報の取得依頼| A
-    A -->|猫の表示・非表示を指示| P
-    A -->|利用時間の計算・制限判定を依頼| D
-    D -->|休憩の要否・残り時間を返す| A
-    A -->|設定の保存・更新情報の取得を依頼| I
-    I -->|利用状況の照会・APKインストール| OS
+    ENTRY -->|利用状況の取得| I
+    P -->|ユーザー操作の通知| A
+    A -->|表示内容の指示| P
+    A -->|休憩の判定を依頼| D
+    D -->|判定結果と残り時間を返す| A
+    A -->|データの取得・保存| I
+    I -->|利用状況の照会| OS
     I -->|設定の読み書き| DB
-    I -->|最新版の確認・ダウンロード| GH
+    I -->|更新情報の取得| DIST
 ```
 
-## 監視の流れ
+## 監視から猫の表示まで
 
-次の図は、対象アプリが上限に達して猫が表示されるまでの処理です。イベントがない回も `tick` を呼ぶため、同じ画面を開いたままでも利用時間を判定できます。
+対象アプリを開いたままでも上限に達したことを検出できるよう、画面の切り替えがない間も定期的に利用時間を判定します。
 
 ```mermaid
 sequenceDiagram
-    participant S as UsageMonitorService
-    participant R as UsageEventReader
-    participant U as MonitorUseCase
-    participant M as MonitorStateMachine
-    participant C as CatOverlayController
+    participant E as Androidの起点
+    participant I as インフラストラクチャ層
+    participant A as アプリケーション層
+    participant D as ドメイン層
+    participant P as プレゼンテーション層
 
-    S->>U: configure（アプリごとの上限秒数）
-    loop 約1秒ごと
-        S->>R: read（端末時刻、起動後の経過時間）
-        loop 取得したイベントごと
-            R->>U: onEvent（イベント、発生時刻）
-            U->>M: accept（イベント、発生時刻、上限）
-            M-->>U: 表示を維持、または非表示
-            opt 非表示の指示があった場合
-                U->>C: hide（猫を取り除く）
+    E->>I: 監視設定を読み込む
+    I-->>E: 対象アプリと利用上限
+    E->>A: 監視条件を設定する
+
+    loop 監視中は定期的に繰り返す
+        E->>I: 前回からの利用状況の変化を調べる
+        loop 検出した変化を発生順に処理
+            I->>A: アプリの切り替えや消灯を通知する
+            A->>D: アプリごとの計測状態を更新する
+            opt 猫を表示する必要がなくなった場合
+                D-->>A: 非表示
+                A->>P: 猫を画面から取り除く
             end
         end
-        R-->>S: 観測時刻
-        S->>U: tick（観測時刻、現在時刻）
-        U->>M: tick（観測時刻、現在時刻、上限）
-        alt 上限に到達、または休憩中のアプリが前面にある
-            M-->>U: Visible（休憩の残り時間）
-            U->>C: show（猫を表示、または残り時間を更新）
-        else 表示を終了
-            M-->>U: Hidden
-            U->>C: hide（猫を取り除く）
-        else 同じアプリ内の短い画面遷移
-            M-->>U: Unchanged（表示を維持）
+        I-->>E: 利用状況を確認できた時刻
+        E->>A: 定期判定を開始する
+        A->>D: 利用時間と休憩の残り時間を確認する
+        alt 上限に到達、または休憩中の対象アプリが前面にある
+            D-->>A: 休憩の残り時間
+            A->>P: 猫を表示し、残り時間を更新する
+        else 短い画面遷移の途中
+            D-->>A: 現在の表示を維持する
+        else 休憩終了、または表示対象外
+            D-->>A: 非表示
+            A->>P: 表示中の猫を取り除く
         end
     end
 ```
 
-1. Service は監視開始時と設定変更時に対象アプリと上限秒数を読み込みます。設定から外れたアプリのセッションは破棄します。
-2. `UsageEventReader` は OS のイベント時刻を端末起動後の経過時間に換算し、発生順に `MonitorUseCase` へ渡します。初回の履歴は前面アプリの特定だけに使います。
-3. `MonitorStateMachine` は待機中・計測中・一時停止中の状態を切り替えます。休憩はアプリごとに進むため、別アプリの計測中にも継続します。
-4. Service がイベントを読み終えたら `tick` を呼びます。記録の遅れを考慮して利用時間は観測時刻で判定し、休憩の5分間は現在時刻から数えます。
-5. `CatOverlayController` は表示中の猫を維持して残り時間を更新します。長押しが成立したら監視側に通知してホームを開きます。
+### 計測と表示のルール
 
-`domain` と `application` は Android API に依存しません。時刻やアプリ切り替えの境界条件は [MonitorUseCaseTest](../app/src/test/java/app/catpause/MonitorUseCaseTest.kt) で、OS イベントから画面表示までの連携は [UsageMonitorServiceTest](../app/src/test/java/app/catpause/UsageMonitorServiceTest.kt) で確認できます。
+- 監視開始時は直近の利用状況から前面のアプリを特定し、監視開始後の時間だけを計測します。
+- 利用時間は端末が記録を終えた時点までを集計し、休憩時間は猫の表示を指示した時点から数えます。
+- 休憩はアプリごとに進みます。ホームに戻ると猫は消えますが、休憩中に同じアプリを開くと残り時間が表示されます。
+- 消灯やロックで利用時間はリセットされます。進行中の休憩は継続し、監視対象から外したアプリの記録は破棄します。
+- 長押しで休憩を解除すると、猫が退いてホーム画面に戻ります。
