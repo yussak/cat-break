@@ -1,5 +1,9 @@
 package app.catpause.e2e
 
+import android.graphics.Bitmap
+import android.graphics.Color
+import app.catpause.R
+import kotlin.math.abs
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
@@ -70,6 +74,7 @@ class CatBreakTest {
         counter(1)
         assertCatStaysHidden(5_000)
         requireObject(catButton, 12_000)
+        assertStatusBarBackground()
         val countdown = By.res(APP, "break_countdown")
         val initialTime = requireObject(countdown).text
         assertTrue(initialTime.matches(Regex("あと [0-5]:[0-5][0-9]")))
@@ -98,6 +103,29 @@ class CatBreakTest {
         openTarget()
         assertCatStaysHidden(1_000)
         requireObject(catButton, 6_000)
+    }
+
+    private fun assertStatusBarBackground() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val expected = instrumentation.targetContext.getColor(R.color.overlay_status_bar)
+        device.waitForIdle()
+        val screenshot = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        val bitmap = checkNotNull(screenshot.copy(Bitmap.Config.ARGB_8888, false))
+        screenshot.recycle()
+        try {
+            // Sample between the clock and system icons on the portrait emulator.
+            val y = (12 * instrumentation.targetContext.resources.displayMetrics.density).toInt()
+            val samples = (30..70).map { bitmap.getPixel(bitmap.width * it / 100, y) }
+            val matches = samples.count {
+                abs(Color.red(it) - Color.red(expected)) <= 5 &&
+                    abs(Color.green(it) - Color.green(expected)) <= 5 &&
+                    abs(Color.blue(it) - Color.blue(expected)) <= 5
+            }
+            assertTrue("Status bar at y=$y matched in $matches of ${samples.size} samples, center=${samples[20].toUInt().toString(16)}",
+                matches > samples.size / 2)
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     private fun openTarget(freshTask: Boolean = false) {
