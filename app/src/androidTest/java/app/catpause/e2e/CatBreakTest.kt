@@ -27,6 +27,9 @@ class CatBreakTest {
         requireObject(addApp)
         device.findObject(By.desc("${TARGET_LABEL}を対象から外す"))?.click()
         requireObject(addApp).click()
+        val search = requireObject(By.res(APP, "app_search"))
+        search.click()
+        search.text = "e2e target"
         requireObject(By.text(TARGET_LABEL)).click()
         requireObject(By.res(APP, "ten_second_limit")).click()
         requireObject(By.text("$TARGET_LABEL · 10秒"))

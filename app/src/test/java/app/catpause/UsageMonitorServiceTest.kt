@@ -16,7 +16,9 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ImageView
+import android.widget.ListView
 import android.widget.TextView
 import java.time.Duration
 import org.junit.After
@@ -354,17 +356,37 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun addingAnotherAppInSettingsKeepsTheFirstLimit() {
+    fun selectingAFilteredAppKeepsTheFirstLimitAndAddsTheMatchingApp() {
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val activity = service.packageManager.getActivityInfo(OTHER_APP, 0)
-        shadowOf(service.packageManager).addResolveInfoForIntent(launcher, ResolveInfo().apply {
-            activityInfo = activity
-        })
+        val calendarApp = ComponentName("example.calendar", "example.calendar.MainActivity")
+        val packages = shadowOf(service.packageManager)
+        packages.addActivityIfNotPresent(calendarApp)
+        val apps = listOf(TARGET_APP to "Configured", calendarApp to "Calendar", OTHER_APP to "Watch Target")
+        for ((app, label) in apps) {
+            val info = service.packageManager.getActivityInfo(app, 0)
+            info.applicationInfo.nonLocalizedLabel = label
+            packages.addResolveInfoForIntent(launcher, ResolveInfo().apply { activityInfo = info })
+        }
         val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
         try {
             settings.get().findViewById<Button>(R.id.target_button).performClick()
-            val list = ShadowAlertDialog.getLatestAlertDialog().listView
+            val picker = ShadowAlertDialog.getLatestAlertDialog()
+            val list = picker.findViewById<ListView>(R.id.app_picker_list)
+            val search = picker.findViewById<EditText>(R.id.app_search)
+            val empty = picker.findViewById<TextView>(R.id.app_search_empty)
+            assertEquals(2, list.adapter.count)
+            assertEquals("Calendar", list.adapter.getItem(0).toString())
+
+            search.setText("missing")
+            assertEquals(0, list.adapter.count)
+            assertEquals(View.VISIBLE, empty.visibility)
+            search.setText("")
+            assertEquals(2, list.adapter.count)
+            assertEquals(View.GONE, empty.visibility)
+
+            search.setText("  tArGeT ")
             assertEquals(1, list.adapter.count)
+            assertEquals("Watch Target", list.adapter.getItem(0).toString())
             list.performItemClick(null, 0, list.adapter.getItemId(0))
             shadowOf(Looper.getMainLooper()).idle()
             val limitDialog = ShadowAlertDialog.getLatestAlertDialog()

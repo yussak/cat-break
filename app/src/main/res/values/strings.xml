@@ -2,6 +2,8 @@
     <string name="app_name">cat break</string>
     <string name="target_label">対象アプリ</string>
     <string name="add_app">アプリを追加</string>
+    <string name="search_apps">アプリを検索</string>
+    <string name="app_search_empty">該当するアプリが見つかりません</string>
     <string name="remove_app">外す</string>
     <string name="remove_app_description">%1$sを対象から外す</string>
     <string name="installed_apps_empty">選択できるアプリがありません</string>

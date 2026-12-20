@@ -9,11 +9,15 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.view.WindowInsets
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
@@ -28,6 +32,10 @@ open class MainActivity : Activity() {
     private lateinit var usageSettings: Button
     private lateinit var overlaySettings: Button
     private lateinit var updateCard: UpdateCard
+
+    private data class AppChoice(val packageName: String, val label: String, val displayText: String) {
+        override fun toString(): String = displayText
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -186,18 +194,40 @@ open class MainActivity : Activity() {
         }
 
         val labelCounts = apps.groupingBy { it.second }.eachCount()
-        val labels = apps.map { (id, label) ->
-            if (labelCounts.getValue(label) > 1) "$label ($id)" else label
-        }.toTypedArray()
-        AlertDialog.Builder(this)
+        val choices = apps.map { (id, label) ->
+            val displayText = if (labelCounts.getValue(label) > 1) "$label ($id)" else label
+            AppChoice(id, label, displayText)
+        }
+        val content = layoutInflater.inflate(R.layout.app_picker, null)
+        val list = content.findViewById<ListView>(R.id.app_picker_list)
+        val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, choices.toMutableList())
+        list.adapter = adapter
+        list.emptyView = content.findViewById(R.id.app_search_empty)
+
+        val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.add_app)
-            .setItems(labels) { dialog, index ->
-                val (app, label) = apps[index]
-                dialog.dismiss()
-                chooseLimit(app, label)
-            }
+            .setView(content)
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        list.setOnItemClickListener { _, _, position, _ ->
+            val choice = adapter.getItem(position) ?: return@setOnItemClickListener
+            dialog.dismiss()
+            chooseLimit(choice.packageName, choice.label)
+        }
+        content.findViewById<EditText>(R.id.app_search).addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+
+            override fun afterTextChanged(text: Editable?) {
+                val query = text?.toString().orEmpty().trim()
+                adapter.setNotifyOnChange(false)
+                adapter.clear()
+                adapter.addAll(choices.filter { it.label.contains(query, ignoreCase = true) })
+                adapter.notifyDataSetChanged()
+                list.setSelection(0)
+            }
+        })
+        dialog.show()
     }
 
     private fun chooseLimit(app: String, label: String) {
