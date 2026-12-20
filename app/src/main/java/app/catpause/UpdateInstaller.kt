@@ -18,7 +18,6 @@ internal class UpdateInstaller(
 ) {
     private val app = context.applicationContext
     private val packages = app.packageManager.packageInstaller
-    private val preferences = app.getSharedPreferences("app-updates", Context.MODE_PRIVATE)
     private val main = Handler(Looper.getMainLooper())
     private val observers = mutableSetOf<(State) -> Unit>()
 
@@ -43,9 +42,6 @@ internal class UpdateInstaller(
 
     val isInstalling: Boolean get() = activeSession != null
 
-    fun shouldInstallAutomatically(versionCode: Long): Boolean =
-        versionCode > preferences.getLong("attempted_version", 0L)
-
     fun observe(observer: (State) -> Unit) {
         observers += observer
     }
@@ -54,7 +50,7 @@ internal class UpdateInstaller(
         observers -= observer
     }
 
-    fun install(apk: File, versionCode: Long) {
+    fun install(apk: File) {
         if (isInstalling) return
         val sessionId = runCatching {
             // A previous process may have left an unconfirmed session for this app.
@@ -72,7 +68,6 @@ internal class UpdateInstaller(
             update(State.Failed)
             return
         }
-        preferences.edit().putLong("attempted_version", versionCode).apply()
         update(State.Installing(sessionId))
         worker.execute {
             runCatching { commit(apk, sessionId) }.onFailure {

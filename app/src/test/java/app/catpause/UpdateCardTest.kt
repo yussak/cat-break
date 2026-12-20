@@ -3,14 +3,15 @@ package app.catpause
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.os.Looper
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import com.google.common.util.concurrent.MoreExecutors
 import java.io.File
 import java.net.URI
+import java.time.Duration
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,11 +27,66 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.LEGACY)
 class UpdateCardTest {
     @Test
-    fun downloadsOnOpenAndSubmitsTheUpdateWhenTheUserGrantsInstallPermission() {
+    fun checksAndPreparesAReleasePublishedWhileTheAppStaysOpen() {
+        withUpdate(permissionGranted = true) { activity, card, installer, source ->
+            source.currentRelease = null
+            card.onResume()
+            val button = activity.findViewById<Button>(R.id.update_button)
+            val panel = activity.findViewById<View>(R.id.update_panel)
+            assertEquals(1, source.checks)
+            assertEquals(View.GONE, panel.visibility)
+
+            source.currentRelease = RELEASE
+            advance(59_999)
+            assertEquals(View.GONE, panel.visibility)
+            advance(1)
+            assertEquals(2, source.checks)
+            assertEquals(1, source.downloads)
+            assertEquals(View.VISIBLE, panel.visibility)
+            assertEquals(activity.getString(R.string.update_apply), button.text.toString())
+            assertEquals(UpdateInstaller.State.Idle, installer.state)
+
+            advance(60_000)
+            assertEquals(3, source.checks)
+            assertEquals(1, source.downloads)
+            assertTrue(activity.packageManager.packageInstaller.mySessions.isEmpty())
+            button.performClick()
+            assertTrue(installer.state is UpdateInstaller.State.Installing)
+            assertEquals(1, source.downloads)
+        }
+    }
+
+    @Test
+    fun pausesChecksInTheBackgroundAndChecksAgainOnReturn() {
+        withUpdate(permissionGranted = true) { activity, card, installer, source ->
+            source.currentRelease = null
+            card.onResume()
+            card.onPause()
+            source.currentRelease = RELEASE
+            advance(120_000)
+            assertEquals(1, source.checks)
+            assertEquals(0, source.downloads)
+
+            card.onResume()
+            assertEquals(2, source.checks)
+            assertEquals(1, source.downloads)
+            assertEquals(UpdateInstaller.State.Idle, installer.state)
+            assertEquals(activity.getString(R.string.update_apply),
+                activity.findViewById<Button>(R.id.update_button).text.toString())
+        }
+    }
+
+    @Test
+    fun grantsInstallPermissionOnlyAfterTheUserTapsUpdate() {
         withUpdate(permissionGranted = false) { activity, card, installer, source ->
             card.onResume()
             val button = activity.findViewById<Button>(R.id.update_button)
             assertEquals(1, source.downloads)
+            assertEquals(activity.getString(R.string.update_apply), button.text.toString())
+            assertEquals(UpdateInstaller.State.Idle, installer.state)
+            assertNull(shadowOf(activity).nextStartedActivity)
+
+            button.performClick()
             assertEquals(activity.getString(R.string.update_allow_installation), button.text.toString())
             assertNull(shadowOf(activity).nextStartedActivity)
 
@@ -53,12 +109,15 @@ class UpdateCardTest {
     }
 
     @Test
-    fun automaticallyInstallsAndOpensSystemConfirmationOnceWhenRequired() {
+    fun opensSystemConfirmationOnceWhenRequiredAfterTheUserTapsUpdate() {
         withUpdate(permissionGranted = true) { activity, card, installer, source ->
             card.onResume()
             assertEquals(1, source.downloads)
+            assertEquals(UpdateInstaller.State.Idle, installer.state)
+            val button = activity.findViewById<Button>(R.id.update_button)
+            button.performClick()
             val install = installer.state as UpdateInstaller.State.Installing
-            assertEquals(View.GONE, activity.findViewById<Button>(R.id.update_button).visibility)
+            assertEquals(View.GONE, button.visibility)
             assertNull(shadowOf(activity).nextStartedActivity)
 
             card.onPause()
@@ -75,22 +134,25 @@ class UpdateCardTest {
             assertNull(shadowOf(activity).nextStartedActivity)
 
             installer.onResult(result(install.sessionId, PackageInstaller.STATUS_FAILURE_ABORTED))
-            val button = activity.findViewById<Button>(R.id.update_button)
             assertEquals(View.VISIBLE, button.visibility)
             assertEquals(activity.getString(R.string.update_retry), button.text.toString())
-            assertFalse(installer.shouldInstallAutomatically(RELEASE.versionCode))
             assertEquals(1, source.downloads)
         }
     }
 
     @Test
     fun ignoresResultsForADifferentSession() {
-        withUpdate(permissionGranted = true) { _, card, installer, _ ->
+        withUpdate(permissionGranted = true) { activity, card, installer, _ ->
             card.onResume()
+            activity.findViewById<Button>(R.id.update_button).performClick()
             val install = installer.state as UpdateInstaller.State.Installing
             installer.onResult(result(install.sessionId + 1, PackageInstaller.STATUS_FAILURE))
             assertEquals(install, installer.state)
         }
+    }
+
+    private fun advance(milliseconds: Long) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(milliseconds))
     }
 
     private fun withUpdate(
@@ -120,10 +182,16 @@ class UpdateCardTest {
         .putExtra(PackageInstaller.EXTRA_STATUS, status)
 
     private class TestUpdateSource(private val apk: File) : AppUpdateSource {
+        var currentRelease: AppRelease? = RELEASE
+        var checks = 0
+            private set
         var downloads = 0
             private set
 
-        override fun latest() = RELEASE
+        override fun latest(): AppRelease? {
+            checks++
+            return currentRelease
+        }
 
         override fun download(release: AppRelease): File {
             downloads++
