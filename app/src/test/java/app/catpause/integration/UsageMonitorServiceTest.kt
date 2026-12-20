@@ -484,6 +484,7 @@ class UsageMonitorServiceTest {
         advance(60_000)
         val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
         assertFalse(button.isEnabled)
+        assertEquals(0xFF808080.toInt(), button.currentTextColor)
         val beforeHold = breakCountdown()
         val now = SystemClock.uptimeMillis()
         val down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, 1f, 1f, 0)
@@ -499,6 +500,7 @@ class UsageMonitorServiceTest {
 
         preferences.focusMode = false
         assertTrue(button.isEnabled)
+        assertEquals(android.graphics.Color.WHITE, button.currentTextColor)
         assertEquals(afterHold, breakCountdown())
     }
 

@@ -46,7 +46,7 @@
             android:paddingEnd="32dp"
             android:text="@string/move_cat"
             android:textAllCaps="false"
-            android:textColor="@android:color/white"
+            android:textColor="@color/hold_button_text"
             android:textSize="17sp" />
     </LinearLayout>
 </ScrollView>
