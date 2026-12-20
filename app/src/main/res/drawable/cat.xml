@@ -1,15 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="96dp" android:height="96dp"
-    android:viewportWidth="240" android:viewportHeight="240">
-    <path android:fillColor="#F9E0BB" android:pathData="M120,10 A110,110 0,1 0,120 230 A110,110 0,1 0,120 10" />
-    <path android:fillColor="#BE6840" android:pathData="M75,171 C63,173 52,166 49,150 C47,140 37,140 35,149 C30,172 50,192 81,191 Z" />
-    <path android:fillColor="#DA8652" android:pathData="M68,157 C71,131 87,116 120,115 C151,114 170,132 177,158 C189,182 166,205 121,204 C82,204 60,189 68,157 Z" />
-    <path android:fillColor="#F2AA68" android:pathData="M60,105 C56,92 59,56 69,46 C77,43 92,57 105,66 C115,62 129,62 140,65 C150,55 167,42 176,47 C185,54 184,83 182,104 C191,122 184,143 165,154 C145,166 96,166 76,154 C57,145 51,125 60,105 Z" />
-    <path android:fillColor="#BD6951" android:pathData="M68,81 C68,74 69,57 72,58 C76,57 86,66 91,70 Z M153,70 C160,63 170,57 173,58 C175,62 176,71 175,81 Z" />
-    <path android:fillColor="#FFF1D8" android:pathData="M121,120 C110,117 101,123 94,128 C83,134 82,146 89,151 C102,164 143,164 158,151 C168,142 162,132 150,128 C140,124 132,118 121,120 Z M90,185 C93,169 145,165 154,184 C162,202 139,204 122,204 C107,204 83,202 90,185 Z" />
-    <path android:strokeColor="#B4663A" android:strokeWidth="3.8" android:strokeLineCap="round" android:pathData="M108,77 L111,86 M122,75 L122,84 M136,77 L133,86" />
-    <path android:strokeColor="#392B27" android:strokeWidth="3.8" android:strokeLineCap="round" android:pathData="M84,111 Q93,103 102,111 M142,111 Q151,103 160,111 M122,133 Q116,142 110,137 M122,133 Q128,142 134,137" />
-    <path android:fillColor="#8A4E42" android:pathData="M116,127 Q122,123 128,127 Q129,130 122,135 Q115,130 116,127 Z" />
-    <path android:strokeColor="#A36450" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M82,129 L68,125 M80,137 L66,139 M164,129 L178,125 M166,137 L180,139" />
-</vector>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/line" />
+    <foreground>
+        <!-- Center the face and paws within the launcher's masked area. -->
+        <inset
+            android:drawable="@drawable/cat_tuxedo"
+            android:insetLeft="-31%"
+            android:insetTop="-16%"
+            android:insetRight="13%"
+            android:insetBottom="-2%" />
+    </foreground>
+</adaptive-icon>

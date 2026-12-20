@@ -20,7 +20,7 @@
             android:layout_width="224dp"
             android:layout_height="224dp"
             android:importantForAccessibility="no"
-            tools:src="@drawable/cat_tabby" />
+            tools:src="@drawable/cat_tuxedo" />
 
         <TextView
             android:id="@+id/break_countdown"

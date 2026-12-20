@@ -6,7 +6,7 @@ cat breakは、選んだアプリの利用時間が設定した上限に達す�
 
 ## トップ画面
 
-<img src="docs/cat-break-settings.png" width="280" alt="Android 16で表示したトップ画面。太ましいキジトラの顔、対象アプリの一覧、監視の状態。">
+<img src="docs/cat-break-settings.png" width="280" alt="Android 16で表示したトップ画面。寝そべる白黒猫のアイコン、対象アプリの一覧、監視の状態。">
 
 ## スマホだけでインストールする
 
@@ -18,7 +18,7 @@ cat breakは、選んだアプリの利用時間が設定した上限に達す�
 
 ## 計測と猫の画面
 
-<img src="docs/cat-break-overlay.png" width="280" alt="Android 16で表示した休憩画面。猫の画像、休憩の残り時間、退いてもらうボタン、5秒長押しの案内。">
+<img src="docs/cat-break-overlay.png" width="280" alt="Android 16で表示した休憩画面。寝そべる白黒猫、休憩の残り時間、退いてもらうボタン、5秒長押しの案内。">
 
 利用時間はアプリごとに計測します。YouTubeの上限が5分で4分使ってからホームやXに切り替えると、YouTubeを開き直したときの残りは1分です。Xも対象なら、Xを使った時間はXの上限に加算します。
 
