@@ -31,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.LEGACY)
 class UpdateCardTest {
     @Test
-    fun checksAndPreparesAReleasePublishedWhileTheAppStaysOpen() {
+    fun `checks for and prepares a release published while the app stays open`() {
         withUpdate(permissionGranted = true) { activity, card, installer, source ->
             source.currentRelease = null
             card.onResume()
@@ -61,7 +61,7 @@ class UpdateCardTest {
     }
 
     @Test
-    fun pausesChecksInTheBackgroundAndChecksAgainOnReturn() {
+    fun `pauses update checks in the background and checks again on return`() {
         withUpdate(permissionGranted = true) { activity, card, installer, source ->
             source.currentRelease = null
             card.onResume()
@@ -81,7 +81,7 @@ class UpdateCardTest {
     }
 
     @Test
-    fun grantsInstallPermissionOnlyAfterTheUserTapsUpdate() {
+    fun `requests install permission only after the user taps update`() {
         withUpdate(permissionGranted = false) { activity, card, installer, source ->
             card.onResume()
             val button = activity.findViewById<Button>(R.id.update_button)
@@ -113,7 +113,7 @@ class UpdateCardTest {
     }
 
     @Test
-    fun opensSystemConfirmationOnceWhenRequiredAfterTheUserTapsUpdate() {
+    fun `opens system confirmation once when required after the user taps update`() {
         withUpdate(permissionGranted = true) { activity, card, installer, source ->
             card.onResume()
             assertEquals(1, source.downloads)
@@ -145,7 +145,7 @@ class UpdateCardTest {
     }
 
     @Test
-    fun ignoresResultsForADifferentSession() {
+    fun `ignores results for a different session`() {
         withUpdate(permissionGranted = true) { activity, card, installer, _ ->
             card.onResume()
             activity.findViewById<Button>(R.id.update_button).performClick()

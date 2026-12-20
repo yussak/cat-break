@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.LEGACY)
 class GitHubUpdatesTest {
     @Test
-    fun findsTheNewerApkWithItsGitHubDigest() {
+    fun `finds the newer APK and its GitHub digest`() {
         val update = checkNotNull(GitHubUpdates.parseRelease(release(), 6))
         assertEquals(7L, update.versionCode)
         assertEquals("cat break 0.1.6", update.title)
@@ -32,23 +32,23 @@ class GitHubUpdatesTest {
     }
 
     @Test
-    fun ignoresAnEqualOrOlderRelease() {
+    fun `ignores releases at or below the installed version`() {
         assertNull(GitHubUpdates.parseRelease(release(), 7))
         assertNull(GitHubUpdates.parseRelease(release(), 8))
     }
 
     @Test(expected = IOException::class)
-    fun rejectsAnAssetFromAnotherRepository() {
+    fun `rejects an asset from another repository`() {
         GitHubUpdates.parseRelease(release(url = URL.replace("yussak", "other")), 6)
     }
 
     @Test(expected = IOException::class)
-    fun rejectsAnAssetWithoutAGitHubDigest() {
+    fun `rejects an asset without a GitHub digest`() {
         GitHubUpdates.parseRelease(release(digest = ""), 6)
     }
 
     @Test
-    fun requiresTheSamePackageAndSignerAndTheExpectedNewerVersion() {
+    fun `requires the same package and signer and the expected newer version`() {
         val installed = packageInfo("app.catpause", 6, 1)
         assertTrue(GitHubUpdates.isExpectedUpgrade(installed, packageInfo("app.catpause", 7, 1), 7))
         assertFalse(GitHubUpdates.isExpectedUpgrade(installed, packageInfo("other.app", 7, 1), 7))

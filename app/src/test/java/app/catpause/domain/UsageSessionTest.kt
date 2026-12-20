@@ -6,7 +6,7 @@ import org.junit.Test
 
 class UsageSessionTest {
     @Test
-    fun countdownStartsOnEntryAndReachesZeroAtTheConfiguredLimit() {
+    fun `the countdown starts on entry and reaches zero at the configured limit`() {
         val session = UsageSession()
         assertNull(session.remaining(0, 60_000))
         session.enter(20_000)
@@ -16,7 +16,7 @@ class UsageSessionTest {
     }
 
     @Test
-    fun anotherActivityWithinTheTargetDoesNotRestartTheTimer() {
+    fun `switching activities in the same app does not restart the timer`() {
         val session = UsageSession()
         session.enter(0)
         session.enter(15_000)
@@ -24,7 +24,7 @@ class UsageSessionTest {
     }
 
     @Test
-    fun temporarilyLosingFocusExcludesTheTimeSpentAway() {
+    fun `time spent out of focus does not count as usage`() {
         val session = UsageSession()
         session.enter(0)
         session.pause(20_000)
@@ -37,7 +37,7 @@ class UsageSessionTest {
     }
 
     @Test
-    fun acknowledgingTheInterruptionResetsTheTimerWhenLeavingTheApp() {
+    fun `leaving the app after acknowledging the interruption resets the timer`() {
         val session = UsageSession()
         session.enter(0)
         session.acknowledgeInterruption()
