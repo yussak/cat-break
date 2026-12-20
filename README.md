@@ -4,6 +4,10 @@ cat breakは、選んだアプリの利用時間が設定した上限に達す�
 
 [最新版の cat-break.apk をダウンロード](https://github.com/yussak/cat-break/releases/latest/download/cat-break.apk)
 
+## トップ画面
+
+<img src="docs/cat-break-settings.png" width="280" alt="Android 16で表示したトップ画面。太ましいキジトラの顔、対象アプリの一覧、監視の状態。">
+
 ## スマホだけでインストールする
 
 1. スマホで上のリンクから `cat-break.apk` をダウンロードし、ファイルを開いて「インストール」をタップします。
