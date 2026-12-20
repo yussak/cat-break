@@ -26,7 +26,7 @@ class MonitorUseCaseTest {
     private val resume = MonitorEvent.Resume("a", "First")
 
     @Test
-    fun latePauseFromPreviousActivityDoesNotStopTheTimer() {
+    fun `a late pause from the previous activity does not stop the timer`() {
         monitor.onEvent(resume, 0)
         monitor.onEvent(MonitorEvent.Resume("a", "Second"), 5_000)
         monitor.onEvent(MonitorEvent.Pause("a", "First"), 5_100)
@@ -37,7 +37,7 @@ class MonitorUseCaseTest {
     }
 
     @Test
-    fun aGapOfExactlyOneSecondDoesNotCountAsUsage() {
+    fun `a gap of exactly one second does not count as usage`() {
         monitor.onEvent(resume, 0)
         monitor.onEvent(MonitorEvent.Pause("a", "First"), 6_000)
         monitor.onEvent(resume, 7_000)
@@ -48,7 +48,7 @@ class MonitorUseCaseTest {
     }
 
     @Test
-    fun resetPreservesBreakButRemovingTheAppDiscardsIt() {
+    fun `resetting the timer preserves the break but removing the app ends it`() {
         monitor.onEvent(resume, 0)
         monitor.tick(10_000, 10_250)
         monitor.onEvent(MonitorEvent.ResetUsage, 11_000)
@@ -64,7 +64,7 @@ class MonitorUseCaseTest {
     }
 
     @Test
-    fun confirmingOneBreakLeavesTheOtherAppsBreakRunning() {
+    fun `confirming one break leaves the break for the other app running`() {
         monitor.onEvent(resume, 0)
         monitor.tick(10_000, 10_250)
         monitor.onEvent(MonitorEvent.Resume("b", "Second"), 11_000)

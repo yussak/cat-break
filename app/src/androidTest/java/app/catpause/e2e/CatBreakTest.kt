@@ -41,8 +41,10 @@ class CatBreakTest {
         device.pressHome()
     }
 
+    // API 29 requires DEX method names without spaces.
     @Test
-    fun searchingForAnAddedAppShowsItsStatusAndKeepsTheLimit() {
+    @JvmName("searchingForAnAddedAppShowsItsStatusAndKeepsTheLimit")
+    fun `searching for an added app shows its status and preserves its limit`() {
         requireObject(By.res(APP, "target_button")).click()
         val added = By.res(APP, "choice_status").text("追加済み")
         requireObject(added).click()
@@ -64,7 +66,8 @@ class CatBreakTest {
     }
 
     @Test
-    fun catAppearsAtTheLimitAndTheFullHoldReturnsToHome() {
+    @JvmName("catAppearsAtTheLimitAndTheFullHoldReturnsToHome")
+    fun `the cat appears at the limit and a full hold returns to the home screen`() {
         openTarget(freshTask = true)
         counter(0).click()
         counter(1)
@@ -87,7 +90,8 @@ class CatBreakTest {
     }
 
     @Test
-    fun returningFromHomeResumesTheCountdown() {
+    @JvmName("returningFromHomeResumesTheCountdown")
+    fun `returning from the home screen resumes the countdown`() {
         openTarget(freshTask = true)
         counter(0)
         assertCatStaysHidden(7_000)

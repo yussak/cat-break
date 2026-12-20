@@ -86,7 +86,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun aPausedActivityResumesItsRemainingTime() {
+    fun `a paused activity resumes with its remaining time`() {
         openWindow(TARGET_APP)
         advance(19_000)
         recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_PAUSED)
@@ -98,7 +98,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun rapidVideoTransitionsCountAsContinuousUse() {
+    fun `rapid video transitions count as continuous use`() {
         preferences.setLimit(TARGET_APP.packageName, 10)
         openWindow(TARGET_APP)
 
@@ -126,7 +126,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun aBriefPauseInTheTargetKeepsAnAlreadyVisibleCat() {
+    fun `a brief pause in the target app keeps the cat visible`() {
         preferences.setLimit(TARGET_APP.packageName, 10)
         openWindow(TARGET_APP)
         assertCatAfter(10_000)
@@ -151,7 +151,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun returningFromHomeResumesThePreviousCountdown() {
+    fun `returning from the home screen resumes the previous countdown`() {
         registerHome()
         openWindow(TARGET_APP)
         advance(50_000)
@@ -164,7 +164,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun openingAnUnmonitoredAppPausesThePreviousCountdown() {
+    fun `opening an unmonitored app pauses the previous countdown`() {
         openWindow(TARGET_APP)
         advance(50_000)
         openWindow(OTHER_APP)
@@ -176,7 +176,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun eachMonitoredAppAccumulatesItsOwnUsage() {
+    fun `each monitored app tracks its own usage`() {
         preferences.setLimit(TARGET_APP.packageName, 300)
         preferences.setLimit(OTHER_APP.packageName, 600)
         openWindow(TARGET_APP)
@@ -192,7 +192,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun aNonActivityEventDoesNotPauseTheCountdown() {
+    fun `events unrelated to activity transitions do not pause the countdown`() {
         openWindow(TARGET_APP)
         advance(20_000)
         recordEvent(OTHER_APP, UsageEvents.Event.USER_INTERACTION)
@@ -201,7 +201,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun revokingUsageAccessRemovesTheOverlay() {
+    fun `revoking usage access removes the overlay`() {
         openWindow(TARGET_APP)
         advance(60_000)
         assertEquals(1, overlays().size)
@@ -213,7 +213,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun revokingOverlayAccessPreventsTheCatFromAppearing() {
+    fun `revoking overlay access prevents the cat from appearing`() {
         openWindow(TARGET_APP)
         advance(20_000)
 
@@ -223,7 +223,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun turningTheScreenOffCancelsThePendingOverlayAndResetsTheTimer() {
+    fun `turning off the screen cancels the pending overlay and resets the timer`() {
         openWindow(TARGET_APP)
         advance(50_000)
         val power = shadowOf(service.getSystemService(PowerManager::class.java))
@@ -238,7 +238,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun theCatLeavesAutomaticallyAfterFiveMinutesAndStartsAFreshLimit() {
+    fun `the cat leaves after five minutes and the timer starts over`() {
         openWindow(TARGET_APP)
         assertCatAfter(60_000)
         assertEquals("あと 5:00", breakCountdown())
@@ -256,7 +256,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun aBreakKeepsCountingDownOnHomeAndOnlyBlocksItsTarget() {
+    fun `a break continues on the home screen and only blocks its target app`() {
         registerHome()
         preferences.setLimit(OTHER_APP.packageName, 60)
         openWindow(TARGET_APP)
@@ -273,7 +273,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun theBreakSurvivesScreenOffAndCanExpireBeforeWake() {
+    fun `a break continues while the screen is off and can expire before wake`() {
         openWindow(TARGET_APP)
         assertCatAfter(60_000)
         val power = shadowOf(service.getSystemService(PowerManager::class.java))
@@ -295,7 +295,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun disablingMonitoringCancelsTheCountdownAndIgnoresLaterEvents() {
+    fun `disabling monitoring cancels the countdown and ignores later events`() {
         openWindow(TARGET_APP)
         advance(45_000)
         preferences.enabled = false
@@ -306,14 +306,14 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun anExistingThirtySecondLimitCanStillBeUsed() {
+    fun `an existing 30 second limit still works`() {
         preferences.setLimit(TARGET_APP.packageName, 30)
         openWindow(TARGET_APP)
         assertCatAfter(30_000)
     }
 
     @Test
-    fun previouslySavedFiveSecondLimitsAreUpdatedToTenSeconds() {
+    fun `saved limits of 5 seconds are updated to 10 seconds`() {
         preferences.setLimit(TARGET_APP.packageName, 5)
         preferences.setLimit(OTHER_APP.packageName, 30)
         assertEquals(10, PausePreferences(service).limitFor(TARGET_APP.packageName))
@@ -321,7 +321,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun openingTheLimitDialogSelectsTheCurrentMinutesForReplacement() {
+    fun `opening the limit dialog selects the current minutes for replacement`() {
         preferences.setLimit(TARGET_APP.packageName, 30 * 60)
         withLimitDialog { dialog, field ->
             assertTrue(field.hasFocus())
@@ -341,7 +341,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun invalidMinutesKeepTheTenSecondLimitUntilCorrectedToOneMinute() {
+    fun `invalid input preserves the 10 second limit until corrected to one minute`() {
         preferences.setLimit(TARGET_APP.packageName, 10)
         withLimitDialog { dialog, field ->
             val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -363,7 +363,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun replacingTheSelectedMinutesWithTheMaximumSavesAFullDay() {
+    fun `replacing the selected minutes with 1440 saves a full day`() {
         withLimitDialog { dialog, field ->
             field.text.replace(field.selectionStart, field.selectionEnd, "1440")
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
@@ -373,7 +373,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun aTenSecondLimitPersistsAndDisplaysTheCatOnTheNextPoll() {
+    fun `a 10 second limit persists and shows the cat on the next poll`() {
         val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
         try {
             val activity = settings.get()
@@ -391,7 +391,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun aMinuteLimitFromAnOlderVersionKeepsItsDuration() {
+    fun `a limit stored in minutes by an older version keeps its duration`() {
         preferences.removeLimit(TARGET_APP.packageName)
         preferences.storage.edit()
             .putString("target", TARGET_APP.packageName)
@@ -403,7 +403,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun removingAMigratedThirtySecondLimitKeepsItRemoved() {
+    fun `a removed 30 second limit stays removed after migration`() {
         preferences.removeLimit(TARGET_APP.packageName)
         preferences.storage.edit()
             .putString("target", TARGET_APP.packageName)
@@ -415,7 +415,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun selectingAFilteredAppKeepsTheFirstLimitAndAddsTheMatchingApp() {
+    fun `selecting a filtered app adds it and preserves the first limit`() {
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val calendarApp = ComponentName("example.calendar", "example.calendar.MainActivity")
         val packages = shadowOf(service.packageManager)
@@ -478,7 +478,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun lettingGoBeforeFiveSecondsLeavesTheCatInPlace() {
+    fun `releasing the button before five seconds keeps the cat in place`() {
         openWindow(TARGET_APP)
         advance(60_000)
 
@@ -496,7 +496,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun holdingTheOverlayButtonOpensHomeAndResetsTheCountdown() {
+    fun `holding the overlay button opens the home screen and resets the countdown`() {
         val home = registerHome()
         openWindow(TARGET_APP)
         assertCatAfter(60_000)
@@ -519,7 +519,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun movingOffTheButtonCancelsTheHold() {
+    fun `moving off the button cancels the hold`() {
         openWindow(TARGET_APP)
         advance(60_000)
         val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
@@ -533,7 +533,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun leavingTheOverlayCancelsAnInProgressHold() {
+    fun `leaving the overlay cancels a hold in progress`() {
         openWindow(TARGET_APP)
         advance(60_000)
         val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
