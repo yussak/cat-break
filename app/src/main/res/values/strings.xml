@@ -17,6 +17,7 @@
     <string name="limits_hint">1〜1440分</string>
     <string name="invalid_minutes">1〜1440の整数を入力してください</string>
     <string name="save">保存</string>
+    <string name="focus_mode">集中モード</string>
     <string name="monitoring">監視</string>
     <string name="monitoring_active">監視中</string>
     <string name="monitoring_off">監視はオフです</string>

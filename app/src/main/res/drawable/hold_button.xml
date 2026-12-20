@@ -2,7 +2,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape>
-            <solid android:color="@color/accent" />
+            <solid android:color="@color/hold_button_background" />
             <corners android:radius="27dp" />
         </shape>
     </item>

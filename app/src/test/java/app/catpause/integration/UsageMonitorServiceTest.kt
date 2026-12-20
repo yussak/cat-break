@@ -478,6 +478,29 @@ class UsageMonitorServiceTest {
     }
 
     @Test
+    fun `focus mode prevents dismissal while the countdown continues`() {
+        preferences.focusMode = true
+        openWindow(TARGET_APP)
+        advance(60_000)
+        val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
+        assertFalse(button.isEnabled)
+        val now = SystemClock.uptimeMillis()
+        val down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, 1f, 1f, 0)
+        try {
+            assertFalse(button.dispatchTouchEvent(down))
+        } finally {
+            down.recycle()
+        }
+        advance(5_000)
+        assertNull(shadowOf(service).nextStartedActivity)
+        assertEquals("あと 4:55", breakCountdown())
+
+        preferences.focusMode = false
+        assertTrue(button.isEnabled)
+        assertEquals("あと 4:55", breakCountdown())
+    }
+
+    @Test
     fun `releasing the button before five seconds keeps the cat in place`() {
         openWindow(TARGET_APP)
         advance(60_000)

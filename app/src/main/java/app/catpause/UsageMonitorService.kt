@@ -27,13 +27,18 @@ import app.catpause.presentation.CatOverlayController
 
 class UsageMonitorService : Service() {
     private val handler = Handler(Looper.getMainLooper())
-    private val monitor by lazy { MonitorUseCase(CatOverlayController(this)) }
+    private val overlay by lazy { CatOverlayController(this, preferences.focusMode) }
+    private val monitor by lazy { MonitorUseCase(overlay) }
     private lateinit var reader: UsageEventReader
     private val poll = Runnable { pollForegroundApp() }
     private lateinit var preferences: PausePreferences
     private var running = false
 
-    private val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+    private val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == PausePreferences.FOCUS_MODE) {
+            overlay.focusMode = preferences.focusMode
+            return@OnSharedPreferenceChangeListener
+        }
         restartPolling()
         if (!preferences.enabled || preferences.appLimits.isEmpty()) stopSelf()
     }

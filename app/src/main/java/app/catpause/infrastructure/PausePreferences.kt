@@ -57,7 +57,12 @@ internal class PausePreferences(context: Context) : SettingsRepository {
         get() = storage.getBoolean("enabled", true)
         set(value) = storage.edit().putBoolean("enabled", value).apply()
 
+    var focusMode: Boolean
+        get() = storage.getBoolean(FOCUS_MODE, false)
+        set(value) = storage.edit().putBoolean(FOCUS_MODE, value).apply()
+
     companion object {
+        const val FOCUS_MODE = "focus_mode"
         private const val LIMIT_PREFIX = "app_limit:"
     }
 }

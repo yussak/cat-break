@@ -79,6 +79,10 @@ open class MainActivity : Activity() {
                 refresh()
             }
         }
+        findViewById<Switch>(R.id.focus_mode_switch).apply {
+            isChecked = preferences.focusMode
+            setOnCheckedChangeListener { _, checked -> preferences.focusMode = checked }
+        }
         usageSettings = findViewById<Button>(R.id.usage_settings_button).apply {
             setOnClickListener { openSettings(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
         }

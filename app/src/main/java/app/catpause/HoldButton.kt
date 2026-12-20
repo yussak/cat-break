@@ -63,6 +63,11 @@ internal class HoldButton @JvmOverloads constructor(
         return true
     }
 
+    override fun setEnabled(enabled: Boolean) {
+        if (!enabled && isPressed) cancelHold()
+        super.setEnabled(enabled)
+    }
+
     override fun onDetachedFromWindow() {
         cancelHold()
         super.onDetachedFromWindow()

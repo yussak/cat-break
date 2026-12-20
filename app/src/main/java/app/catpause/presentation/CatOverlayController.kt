@@ -22,7 +22,13 @@ import app.catpause.HoldButton
 import app.catpause.R
 import app.catpause.application.BreakOverlay
 
-internal class CatOverlayController(private val context: Context) : BreakOverlay {
+internal class CatOverlayController(private val context: Context, focusMode: Boolean) : BreakOverlay {
+    var focusMode = focusMode
+        set(value) {
+            field = value
+            overlay?.findViewById<HoldButton>(R.id.move_cat_button)?.isEnabled = !value
+        }
+
     private val overlayContext by lazy { createOverlayContext() }
     private val windows by lazy { overlayContext.getSystemService(WindowManager::class.java) }
     private var overlay: View? = null
@@ -47,7 +53,9 @@ internal class CatOverlayController(private val context: Context) : BreakOverlay
         view.accessibilityPaneTitle = context.getString(R.string.app_name)
         view.findViewById<ImageView>(R.id.break_cat).setImageResource(CAT_DRAWABLES.random())
         updateBreakCountdown(view, remainingMillis)
-        view.findViewById<HoldButton>(R.id.move_cat_button).onConfirmed = {
+        val button = view.findViewById<HoldButton>(R.id.move_cat_button)
+        button.isEnabled = !focusMode
+        button.onConfirmed = {
             onConfirmed()
             try {
                 context.startActivity(
