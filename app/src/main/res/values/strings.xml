@@ -6,8 +6,7 @@
     <string name="app_already_added">追加済み</string>
     <string name="app_add_symbol" translatable="false">＋</string>
     <string name="app_search_empty">該当するアプリが見つかりません</string>
-    <string name="remove_app">外す</string>
-    <string name="remove_app_description">%1$sを対象から外す</string>
+    <string name="monitor_app_description">%1$sを監視する</string>
     <string name="installed_apps_empty">選択できるアプリがありません</string>
     <string name="app_limit_title">%1$sの利用時間の上限</string>
     <string name="app_limit_row">%1$s · %2$s</string>

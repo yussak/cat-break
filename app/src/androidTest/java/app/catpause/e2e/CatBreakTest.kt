@@ -25,13 +25,22 @@ class CatBreakTest {
         device.executeShellCommand("am start -W -n $APP/.MainActivity")
         val addApp = By.res(APP, "target_button")
         requireObject(addApp)
-        device.findObject(By.desc("${TARGET_LABEL}を対象から外す"))?.click()
-        requireObject(addApp).click()
-        val search = requireObject(By.res(APP, "app_search"))
-        search.click()
-        search.text = "e2e target"
-        requireObject(By.text(TARGET_LABEL)).click()
-        requireObject(By.res(APP, "debug_limit")).click()
+        val target = By.desc("${TARGET_LABEL}を監視する")
+        val existing = device.findObject(target)
+        if (existing == null) {
+            requireObject(addApp).click()
+            val search = requireObject(By.res(APP, "app_search"))
+            search.click()
+            search.text = "e2e target"
+            requireObject(By.text(TARGET_LABEL)).click()
+            requireObject(By.res(APP, "debug_limit")).click()
+        } else {
+            if (existing.isChecked) {
+                existing.click()
+                requireObject(By.desc("${TARGET_LABEL}を監視する").checked(false))
+            }
+            requireObject(target).click()
+        }
         requireObject(By.text("$TARGET_LABEL · 5秒"))
         requireObject(By.text("監視中"))
     }

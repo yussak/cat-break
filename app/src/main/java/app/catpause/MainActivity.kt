@@ -17,6 +17,7 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -119,6 +120,10 @@ open class MainActivity : Activity() {
         val sortedApps = limits.keys.sortedWith { a, b ->
             collator.compare(appNames[a] ?: a, appNames[b] ?: b)
         }
+        fun updateMonitoring() {
+            refreshMonitoring(appNames.any { (app, name) -> name != null && preferences.isTargetEnabled(app) })
+        }
+
         targetList.removeAllViews()
         for (app in sortedApps) {
             val label = appNames[app] ?: app
@@ -133,16 +138,17 @@ open class MainActivity : Activity() {
                 text = getString(R.string.app_limit_row, label, duration)
                 setOnClickListener { chooseLimit(app, label) }
             }
-            row.findViewById<Button>(R.id.remove_target_button).apply {
-                contentDescription = getString(R.string.remove_app_description, label)
-                setOnClickListener {
-                    preferences.removeLimit(app)
-                    refresh()
+            row.findViewById<CheckBox>(R.id.target_checkbox).apply {
+                contentDescription = getString(R.string.monitor_app_description, label)
+                isChecked = preferences.isTargetEnabled(app)
+                setOnCheckedChangeListener { _, checked ->
+                    preferences.setTargetEnabled(app, checked)
+                    updateMonitoring()
                 }
             }
             targetList.addView(row)
         }
-        refreshMonitoring(appNames.values.any { it != null })
+        updateMonitoring()
     }
 
     private fun refreshMonitoring(hasTargets: Boolean) {

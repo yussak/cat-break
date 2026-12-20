@@ -392,7 +392,7 @@ class UsageMonitorServiceTest {
 
     @Test
     fun `a limit stored in minutes by an older version keeps its duration`() {
-        preferences.removeLimit(TARGET_APP.packageName)
+        preferences.storage.edit().remove("app_limit:" + TARGET_APP.packageName).apply()
         preferences.storage.edit()
             .putString("target", TARGET_APP.packageName)
             .putInt("minutes", 2)
@@ -404,14 +404,45 @@ class UsageMonitorServiceTest {
 
     @Test
     fun `a removed 30 second limit stays removed after migration`() {
-        preferences.removeLimit(TARGET_APP.packageName)
+        preferences.storage.edit().remove("app_limit:" + TARGET_APP.packageName).apply()
         preferences.storage.edit()
             .putString("target", TARGET_APP.packageName)
             .putInt("limit_seconds", 30)
             .apply()
         assertEquals(mapOf(TARGET_APP.packageName to 30), PausePreferences(service).appLimits)
-        preferences.removeLimit(TARGET_APP.packageName)
+        preferences.storage.edit().remove("app_limit:" + TARGET_APP.packageName).apply()
         assertTrue(PausePreferences(service).appLimits.isEmpty())
+    }
+
+    @Test
+    fun `unchecking an app keeps its row and limit and checking it resumes monitoring`() {
+        val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
+        try {
+            val activity = settings.get()
+            val checkbox = activity.findViewById<android.widget.CheckBox>(R.id.target_checkbox)
+            assertTrue(checkbox.isChecked)
+            checkbox.performClick()
+            assertFalse(checkbox.isChecked)
+            assertSame(checkbox, activity.findViewById<View>(R.id.target_checkbox))
+            val saved = PausePreferences(service)
+            assertEquals(60, saved.limitFor(TARGET_APP.packageName))
+            assertTrue(saved.activeLimits.isEmpty())
+            checkbox.performClick()
+            assertEquals(mapOf(TARGET_APP.packageName to 60), saved.activeLimits)
+        } finally {
+            settings.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun `unchecked apps do not trigger a break while other apps remain monitored`() {
+        preferences.setLimit(OTHER_APP.packageName, 60)
+        preferences.setTargetEnabled(TARGET_APP.packageName, false)
+        openWindow(TARGET_APP)
+        advance(65_000)
+        assertTrue(overlays().isEmpty())
+        openWindow(OTHER_APP)
+        assertCatAfter(60_000)
     }
 
     @Test

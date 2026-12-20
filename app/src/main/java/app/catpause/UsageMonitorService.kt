@@ -40,7 +40,7 @@ class UsageMonitorService : Service() {
             return@OnSharedPreferenceChangeListener
         }
         restartPolling()
-        if (!preferences.enabled || preferences.appLimits.isEmpty()) stopSelf()
+        if (!preferences.enabled || preferences.activeLimits.isEmpty()) stopSelf()
     }
 
     private val screenState = object : BroadcastReceiver() {
@@ -69,7 +69,7 @@ class UsageMonitorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!preferences.enabled || preferences.appLimits.isEmpty() || !hasMonitoringPermissions()) {
+        if (!preferences.enabled || preferences.activeLimits.isEmpty() || !hasMonitoringPermissions()) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -93,7 +93,7 @@ class UsageMonitorService : Service() {
     private fun restartPolling() {
         handler.removeCallbacks(poll)
         reader.restart()
-        monitor.configure(preferences.appLimits)
+        monitor.configure(preferences.activeLimits)
         if (running && screenIsAvailable()) handler.post(poll)
     }
 

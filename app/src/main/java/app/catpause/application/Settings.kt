@@ -6,7 +6,11 @@ internal interface SettingsRepository {
     val appLimits: Map<String, Int>
     fun limitFor(packageName: String): Int?
     fun setLimit(packageName: String, seconds: Int)
-    fun removeLimit(packageName: String)
+    fun isTargetEnabled(packageName: String): Boolean
+    fun setTargetEnabled(packageName: String, enabled: Boolean)
+
+    val activeLimits: Map<String, Int>
+        get() = appLimits.filterKeys(::isTargetEnabled)
 
     companion object {
         const val DEBUG_LIMIT_SECONDS = 5

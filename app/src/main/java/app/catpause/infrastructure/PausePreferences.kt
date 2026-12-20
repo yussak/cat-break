@@ -49,8 +49,11 @@ internal class PausePreferences(context: Context) : SettingsRepository {
         storage.edit().putInt(LIMIT_PREFIX + packageName, seconds).apply()
     }
 
-    override fun removeLimit(packageName: String) {
-        storage.edit().remove(LIMIT_PREFIX + packageName).apply()
+    override fun isTargetEnabled(packageName: String): Boolean =
+        storage.getBoolean(ENABLED_PREFIX + packageName, true)
+
+    override fun setTargetEnabled(packageName: String, enabled: Boolean) {
+        storage.edit().putBoolean(ENABLED_PREFIX + packageName, enabled).apply()
     }
 
     override var enabled: Boolean
@@ -63,6 +66,7 @@ internal class PausePreferences(context: Context) : SettingsRepository {
 
     companion object {
         const val FOCUS_MODE = "focus_mode"
+        private const val ENABLED_PREFIX = "app_enabled:"
         private const val LIMIT_PREFIX = "app_limit:"
     }
 }
