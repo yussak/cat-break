@@ -1,6 +1,5 @@
 package app.catpause.presentation
 
-import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -15,6 +14,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -41,9 +41,21 @@ internal class CatOverlayController(private val context: Context) : BreakOverlay
             return
         }
         val theme = ContextThemeWrapper(overlayContext, R.style.Theme_CatPause)
-        // WindowManager supplies the root layout parameters when it attaches the overlay.
-        @SuppressLint("InflateParams")
-        val view = LayoutInflater.from(theme).inflate(R.layout.pause_overlay, null)
+        val view = FrameLayout(theme).apply {
+            // The foreground app controls whether status icons are light or dark.
+            setBackgroundResource(R.color.overlay_status_bar)
+            LayoutInflater.from(theme).inflate(R.layout.pause_overlay, this)
+            setOnApplyWindowInsetsListener { root, insets ->
+                val safe = if (Build.VERSION.SDK_INT >= 30) {
+                    insets.getInsets(WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout())
+                } else {
+                    @Suppress("DEPRECATION")
+                    insets.systemWindowInsets
+                }
+                root.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+                insets
+            }
+        }
         view.accessibilityPaneTitle = context.getString(R.string.app_name)
         view.findViewById<ImageView>(R.id.break_cat).setImageResource(CAT_DRAWABLES.random())
         updateBreakCountdown(view, remainingMillis)
@@ -73,7 +85,12 @@ internal class CatOverlayController(private val context: Context) : BreakOverlay
             gravity = Gravity.CENTER
             title = context.getString(R.string.app_name)
             if (Build.VERSION.SDK_INT >= 30) {
-                fitInsetsTypes = WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+                fitInsetsTypes = WindowInsets.Type.navigationBars() or WindowInsets.Type.captionBar()
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else {
+                @Suppress("DEPRECATION")
+                flags = flags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
         try {

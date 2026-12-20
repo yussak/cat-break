@@ -8,12 +8,14 @@ import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ResolveInfo
+import android.graphics.Insets
 import android.os.Looper
 import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
@@ -122,6 +124,24 @@ class UsageMonitorServiceTest {
         recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_RESUMED)
         advance(700)
         assertEquals(1, overlays().size)
+    }
+
+    @Test
+    fun overlayCoversTheStatusBarButKeepsContentBelowIt() {
+        preferences.setLimit(TARGET_APP.packageName, 10)
+        openWindow(TARGET_APP)
+        assertCatAfter(10_000)
+        val root = overlays().single()
+        val params = root.layoutParams as WindowManager.LayoutParams
+        assertEquals(0, params.fitInsetsTypes and WindowInsets.Type.statusBars())
+        assertTrue(params.fitInsetsTypes and WindowInsets.Type.navigationBars() != 0)
+
+        for (height in listOf(63, 0)) {
+            root.dispatchApplyWindowInsets(WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, height, 0, 0))
+                .build())
+            assertEquals(height, root.paddingTop)
+        }
     }
 
     @Test

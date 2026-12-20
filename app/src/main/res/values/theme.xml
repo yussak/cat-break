@@ -1,5 +1,6 @@
 <resources>
     <color name="page">#FFF9EF</color>
+    <color name="overlay_status_bar">#7B756F</color>
     <color name="panel">#FFFFFF</color>
     <color name="text">#251E19</color>
     <color name="muted">#635248</color>
