@@ -4,7 +4,8 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import android.os.SystemClock
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
@@ -23,33 +24,40 @@ internal class UpdateCard(
     private val status = activity.findViewById<TextView>(R.id.update_status)
     private val button = activity.findViewById<Button>(R.id.update_button)
     private val onInstallationChanged: (UpdateInstaller.State) -> Unit = ::renderInstallation
-    private var lastCheck: Long? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private val checkWhileOpen = Runnable {
+        check()
+        scheduleCheck()
+    }
     private var working = false
     private var resumed = false
     private var closed = false
-    private var ready: Pair<AppRelease, File>? = null
+    private var installAfterPermission = false
+    private data class PreparedUpdate(val release: AppRelease, val apk: File)
+    private var ready: PreparedUpdate? = null
 
     fun onResume() {
         resumed = true
         installer.observe(onInstallationChanged)
+        scheduleCheck()
         if (installer.isInstalling) {
             renderInstallation(installer.state)
             return
         }
-        ready?.let { (release, apk) ->
-            installReadyApk(release, apk)
-            return
+        if (installAfterPermission) {
+            installAfterPermission = false
+            val update = ready
+            if (update != null && activity.packageManager.canRequestPackageInstalls()) {
+                installReadyApk(update)
+                return
+            }
         }
-        val previousCheck = lastCheck
-        if (!working && (previousCheck == null || SystemClock.elapsedRealtime() - previousCheck >= CHECK_INTERVAL)) {
-            check()
-        } else if (!working && installer.state == UpdateInstaller.State.Failed) {
-            renderInstallation(installer.state)
-        }
+        check()
     }
 
     fun onPause() {
         resumed = false
+        handler.removeCallbacks(checkWhileOpen)
         installer.unobserve(onInstallationChanged)
     }
 
@@ -59,24 +67,26 @@ internal class UpdateCard(
         worker.shutdownNow()
     }
 
-    private fun check(retryInstall: Boolean = false) {
-        if (working || installer.isInstalling) return
-        lastCheck = SystemClock.elapsedRealtime()
-        panel.visibility = View.GONE
-        runInBackground(source::latest) { result ->
+    private fun scheduleCheck() {
+        handler.removeCallbacks(checkWhileOpen)
+        if (resumed) handler.postDelayed(checkWhileOpen, CHECK_INTERVAL_MILLIS)
+    }
+
+    private fun check() {
+        if (!resumed || working || installer.isInstalling || installAfterPermission) return
+        val previous = ready
+        runInBackground(source::latest) complete@{ result ->
+            if (ready !== previous || installer.isInstalling || installAfterPermission) return@complete
             result.onSuccess { release ->
-                if (release != null) {
-                    if (retryInstall || installer.shouldInstallAutomatically(release.versionCode)) {
-                        download(release)
-                    } else {
-                        show(activity.getString(R.string.update_available, release.title), R.string.update_download) {
-                            download(release)
-                        }
-                    }
+                if (release == null) {
+                    ready = null
+                    panel.visibility = View.GONE
+                } else if (previous?.release != release || !previous.apk.isFile) {
+                    download(release)
                 }
             }.onFailure {
-                show(activity.getString(R.string.update_check_failed), R.string.update_check_again) {
-                    check(retryInstall)
+                if (ready == null) {
+                    show(activity.getString(R.string.update_check_failed), R.string.update_check_again, ::check)
                 }
             }
         }
@@ -84,11 +94,15 @@ internal class UpdateCard(
 
     private fun download(release: AppRelease) {
         if (working || installer.isInstalling) return
+        ready = null
         showStatus(R.string.update_downloading)
         runInBackground({ source.download(release) }) { result ->
             result.onSuccess { apk ->
-                ready = release to apk
-                if (resumed) installReadyApk(release, apk)
+                val update = PreparedUpdate(release, apk)
+                ready = update
+                show(activity.getString(R.string.update_available, release.title), R.string.update_apply) {
+                    installReadyApk(update)
+                }
             }.onFailure {
                 show(activity.getString(R.string.update_download_failed), R.string.update_retry) {
                     download(release)
@@ -97,24 +111,22 @@ internal class UpdateCard(
         }
     }
 
-    private fun installReadyApk(release: AppRelease, apk: File) {
-        if (!apk.isFile) {
-            ready = null
-            show(activity.getString(R.string.update_download_failed), R.string.update_retry) {
-                download(release)
-            }
+    private fun installReadyApk(update: PreparedUpdate) {
+        if (!resumed || ready !== update || installer.isInstalling) return
+        if (!update.apk.isFile) {
+            download(update.release)
             return
         }
         if (!activity.packageManager.canRequestPackageInstalls()) {
             show(activity.getString(R.string.update_permission_needed), R.string.update_allow_installation) {
-                open(
+                installAfterPermission = open(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", activity.packageName, null))
                 )
             }
             return
         }
         ready = null
-        installer.install(apk, release.versionCode)
+        installer.install(update.apk)
     }
 
     private fun renderInstallation(state: UpdateInstaller.State) {
@@ -131,21 +143,21 @@ internal class UpdateCard(
                 }
             }
             UpdateInstaller.State.Failed -> {
-                show(activity.getString(R.string.update_install_failed), R.string.update_retry) {
-                    check(retryInstall = true)
-                }
+                show(activity.getString(R.string.update_install_failed), R.string.update_retry, ::check)
             }
         }
     }
 
-    private fun open(intent: Intent) {
+    private fun open(intent: Intent): Boolean {
         try {
             activity.startActivity(intent)
+            return true
         } catch (_: ActivityNotFoundException) {
             status.setText(R.string.update_screen_unavailable)
         } catch (_: SecurityException) {
             status.setText(R.string.update_screen_unavailable)
         }
+        return false
     }
 
     private fun showStatus(message: Int) {
@@ -174,6 +186,6 @@ internal class UpdateCard(
     }
 
     private companion object {
-        const val CHECK_INTERVAL = 15 * 60_000L
+        const val CHECK_INTERVAL_MILLIS = 60_000L
     }
 }
