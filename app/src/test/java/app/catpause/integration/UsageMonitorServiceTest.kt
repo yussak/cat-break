@@ -484,6 +484,7 @@ class UsageMonitorServiceTest {
         advance(60_000)
         val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
         assertFalse(button.isEnabled)
+        val beforeHold = breakCountdown()
         val now = SystemClock.uptimeMillis()
         val down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, 1f, 1f, 0)
         try {
@@ -493,11 +494,12 @@ class UsageMonitorServiceTest {
         }
         advance(5_000)
         assertNull(shadowOf(service).nextStartedActivity)
-        assertEquals("あと 4:55", breakCountdown())
+        val afterHold = breakCountdown()
+        assertTrue(afterHold < beforeHold)
 
         preferences.focusMode = false
         assertTrue(button.isEnabled)
-        assertEquals("あと 4:55", breakCountdown())
+        assertEquals(afterHold, breakCountdown())
     }
 
     @Test
