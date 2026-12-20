@@ -422,10 +422,12 @@ class UsageMonitorServiceTest {
         try {
             val activity = settings.get()
             activity.findViewById<Button>(R.id.limit_button).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
             val editor = ShadowAlertDialog.getLatestAlertDialog()
             val delete = editor.getButton(AlertDialog.BUTTON_NEUTRAL)
             assertEquals("削除", delete.text.toString())
             delete.performClick()
+            assertTrue(ShadowAlertDialog.getLatestAlertDialog() !== editor)
             ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
             shadowOf(Looper.getMainLooper()).idle()
             assertTrue(editor.isShowing)
