@@ -51,24 +51,18 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
         @SuppressLint("InflateParams")
         val view = LayoutInflater.from(theme).inflate(R.layout.pause_overlay, null)
         view.accessibilityPaneTitle = context.getString(R.string.app_name)
-        view.findViewById<ImageView>(R.id.break_cat).setImageResource(CAT_DRAWABLES.random())
+        val cat = view.findViewById<ImageView>(R.id.break_cat)
+        cat.setImageResource(CAT_DRAWABLES.random())
         updateBreakCountdown(view, remainingMillis)
         val button = view.findViewById<HoldButton>(R.id.move_cat_button)
         button.isEnabled = !focusMode
         button.onConfirmed = {
-            onConfirmed()
-            try {
-                context.startActivity(
-                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(context, R.string.home_unavailable, Toast.LENGTH_LONG).show()
-            } catch (_: SecurityException) {
-                Toast.makeText(context, R.string.home_unavailable, Toast.LENGTH_LONG).show()
-            } finally {
-                hide()
-            }
+            button.onConfirmed = null
+            cat.animate().alpha(0f).setDuration(CAT_FADE_MILLIS).withEndAction {
+                if (overlay !== view) return@withEndAction
+                onConfirmed()
+                returnHome()
+            }.start()
         }
 
         val params = WindowManager.LayoutParams(
@@ -96,6 +90,21 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
         }
     }
 
+    private fun returnHome() {
+        try {
+            context.startActivity(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.home_unavailable, Toast.LENGTH_LONG).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(context, R.string.home_unavailable, Toast.LENGTH_LONG).show()
+        } finally {
+            hide()
+        }
+    }
+
     private fun updateBreakCountdown(view: View, remainingMillis: Long) {
         val seconds = (remainingMillis + 999L) / 1_000L
         view.findViewById<TextView>(R.id.break_countdown).text =
@@ -105,10 +114,12 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
     override fun hide() {
         val view = overlay ?: return
         overlay = null
+        view.findViewById<ImageView>(R.id.break_cat).animate().cancel()
         windows.removeViewImmediate(view)
     }
 
     private companion object {
+        const val CAT_FADE_MILLIS = 250L
         const val TAG = "CatOverlayController"
         val CAT_DRAWABLES = intArrayOf(
             R.drawable.cat_tabby,
