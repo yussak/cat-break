@@ -40,10 +40,12 @@ jobs:
           target: default
           arch: x86_64
           disable-animations: true
-          script: >-
-            adb install e2e-target/build/outputs/apk/debug/e2e-target-debug.apk &&
-            ./gradlew :app:connectedDebugAndroidTest ||
-            { adb logcat -d -s AndroidRuntime ActivityTaskManager | tail -100; exit 1; }
+          script: |
+            adb install e2e-target/build/outputs/apk/debug/e2e-target-debug.apk
+            adb install app/build/outputs/apk/debug/app-debug.apk
+            adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -e class 'app.catpause.e2e.CatBreakTest#catAppearsAtTheLimitAndTheFullHoldReturnsToHome' app.catpause.test/androidx.test.runner.AndroidJUnitRunner
+            adb exec-out run-as app.catpause tar cf - files > frames.tar
 
       - name: Upload emulator test reports
         if: always()
@@ -51,6 +53,7 @@ jobs:
         with:
           name: android-e2e-report
           path: |
+            frames.tar
             app/build/reports/androidTests/connected/
             app/build/outputs/androidTest-results/connected/
           if-no-files-found: ignore

@@ -89,7 +89,29 @@ class CatBreakTest {
         holdCat(4_000)
         requireObject(catButton)
         assertNotEquals(initialTime, requireObject(countdown).text)
-        holdCat(5_500)
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val dir = inst.targetContext.filesDir
+        device.executeShellCommand("settings put global animator_duration_scale 10")
+        Thread.sleep(700)
+        val center = requireObject(catButton).visibleCenter
+        val hold = Thread {
+            device.executeShellCommand("input swipe ${center.x} ${center.y} ${center.x} ${center.y} 5500")
+        }
+        hold.start()
+        Thread.sleep(2800)
+        val start = android.os.SystemClock.elapsedRealtime()
+        for (i in 0..23) {
+            val elapsed = android.os.SystemClock.elapsedRealtime() - start
+            if (elapsed > 5300) break
+            val shot = inst.uiAutomation.takeScreenshot() ?: continue
+            java.io.File(dir, "frame-$elapsed.png").outputStream().use {
+                shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
+            shot.recycle()
+            Thread.sleep(100)
+        }
+        hold.join()
+        device.executeShellCommand("settings put global animator_duration_scale 1")
         assertTrue("The cat should disappear after the full hold", device.wait(Until.gone(catButton), UI_TIMEOUT))
         requireObject(By.pkg(device.launcherPackageName))
 
