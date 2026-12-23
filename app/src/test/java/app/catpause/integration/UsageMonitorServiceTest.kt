@@ -223,6 +223,62 @@ class UsageMonitorServiceTest {
     }
 
     @Test
+    fun `monitoring resumes three seconds after an unlock broadcast that precedes keyguard release`() {
+        preferences.setLimit(TARGET_APP.packageName, 5)
+        val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        advance(1_000)
+        service.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        advance(1_000)
+        keyguard.setKeyguardLocked(false)
+        openWindow(TARGET_APP)
+        advance(1_000) // Three seconds from the broadcast. The first poll starts the timer.
+        assertCatAfter(5_000)
+    }
+
+    @Test
+    fun `an unlock broadcast preserves the countdown when polling is already active`() {
+        preferences.setLimit(TARGET_APP.packageName, 5)
+        openWindow(TARGET_APP)
+        advance(2_000)
+        service.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        assertCatAfter(3_000)
+    }
+
+    @Test
+    fun `the unlock retry runs only once if the screen stays locked`() {
+        preferences.setLimit(TARGET_APP.packageName, 5)
+        val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        advance(1_000)
+        service.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        advance(3_500)
+        keyguard.setKeyguardLocked(false)
+        openWindow(TARGET_APP)
+        advance(12_000)
+        assertTrue(overlays().isEmpty())
+    }
+
+    @Test
+    fun `turning the screen off cancels a pending unlock retry`() {
+        preferences.setLimit(TARGET_APP.packageName, 5)
+        val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
+        val power = shadowOf(service.getSystemService(PowerManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        advance(1_000)
+        service.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        advance(500)
+        power.turnScreenOn(false)
+        advance(500)
+        power.turnScreenOn(true)
+        advance(500)
+        keyguard.setKeyguardLocked(false)
+        openWindow(TARGET_APP)
+        advance(8_000)
+        assertTrue(overlays().isEmpty())
+    }
+
+    @Test
     fun `turning off the screen cancels the pending overlay and resets the timer`() {
         openWindow(TARGET_APP)
         advance(50_000)
