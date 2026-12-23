@@ -82,6 +82,10 @@ class UsageMonitorService : Service() {
             startForeground(NOTIFICATION_ID, monitoringNotification())
             running = true
             restartPolling()
+        } else if (!handler.hasCallbacks(poll) && screenIsAvailable()) {
+            // The service can outlive its last unlock retry. Resume without resetting timers.
+            handler.removeCallbacks(retryUnlock)
+            handler.post(poll)
         }
         return START_STICKY
     }

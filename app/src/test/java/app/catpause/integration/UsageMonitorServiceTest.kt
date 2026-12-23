@@ -246,6 +246,47 @@ class UsageMonitorServiceTest {
     }
 
     @Test
+    fun `starting the service again restores polling after the unlock retry expired`() {
+        preferences.setLimit(TARGET_APP.packageName, 5)
+        val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        advance(1_000)
+        service.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        advance(3_500)
+        keyguard.setKeyguardLocked(false)
+
+        // Reopening settings requests another start on the same service instance.
+        controller.startCommand(0, 2)
+        advance(0)
+        openWindow(TARGET_APP)
+        assertCatAfter(5_000)
+    }
+
+    @Test
+    fun `starting the service again during active polling preserves elapsed time`() {
+        preferences.setLimit(TARGET_APP.packageName, 5)
+        openWindow(TARGET_APP)
+        advance(2_000)
+        controller.startCommand(0, 2)
+        assertCatAfter(3_000)
+    }
+
+    @Test
+    fun `starting the service while still locked preserves the scheduled unlock retry`() {
+        preferences.setLimit(TARGET_APP.packageName, 5)
+        val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        advance(1_000)
+        service.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        advance(1_000)
+        controller.startCommand(0, 2)
+        keyguard.setKeyguardLocked(false)
+        openWindow(TARGET_APP)
+        advance(1_000)
+        assertCatAfter(5_000)
+    }
+
+    @Test
     fun `the unlock retry runs only once if the screen stays locked`() {
         preferences.setLimit(TARGET_APP.packageName, 5)
         val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
