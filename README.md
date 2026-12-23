@@ -31,6 +31,14 @@ cat breakはAndroid 10以降で使える個人用アプリです。選んだア�
 
 <img src="docs/hold-cc1db0a2.png" width="260" alt="長押しの途中で、ボタンの左側が濃い茶色に変わった様子">
 
+## 猫のバリエーション
+
+休憩画面が表示されるたびに、4種類の猫からランダムで1匹が登場します。
+
+| キジトラ | 三毛猫 | 白黒猫 | サビ猫 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/overlay-tabby-572942a6.png" width="200" alt="正面を向いて座るキジトラの休憩画面"> | <img src="docs/overlay-calico-c7a40450.png" width="200" alt="背中を向けて振り返る三毛猫の休憩画面"> | <img src="docs/overlay-tuxedo-30a7278d.png" width="200" alt="寝そべる白黒猫の休憩画面"> | <img src="docs/overlay-tortoiseshell-50d65880.png" width="200" alt="すらりと座るサビ猫の休憩画面"> |
+
 掲載画面はすべてAndroid 16で撮影しています。
 
 ## スマホで使い始める
