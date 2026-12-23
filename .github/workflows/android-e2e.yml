@@ -1,59 +1,19 @@
-name: Android E2E
-
-on:
-  workflow_dispatch:
-  workflow_call:
-
+name: Collect Android screenshots
+on: workflow_dispatch
 permissions:
-  contents: read
-
+  actions: read
+  contents: write
 jobs:
-  e2e:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+  collect:
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
-
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-        with:
-          packages: 'platforms;android-36 build-tools;35.0.0'
-          log-accepted-android-sdk-licenses: false
-
-      - name: Allow the emulator to use KVM
-        run: sudo chmod a+rw /dev/kvm
-
-      - name: Build the APKs for testing
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :e2e-target:assembleDebug
-
-      - name: Run tests on Android 16
-        uses: reactivecircus/android-emulator-runner@5d6e86df22ab11632167a1a6b0c9ab0dc3469586 # v2.36.0
-        with:
-          api-level: 36
-          target: default
-          arch: x86_64
-          disable-animations: true
-          script: |
-            adb install e2e-target/build/outputs/apk/debug/e2e-target-debug.apk
-            adb install app/build/outputs/apk/debug/app-debug.apk
-            adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am instrument -w -e class 'app.catpause.e2e.CatBreakTest#catAppearsAtTheLimitAndTheFullHoldReturnsToHome' app.catpause.test/androidx.test.runner.AndroidJUnitRunner
-            adb exec-out run-as app.catpause tar cf - files > frames.tar
-
-      - name: Upload emulator test reports
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: android-e2e-report
-          path: |
-            frames.tar
-            app/build/reports/androidTests/connected/
-            app/build/outputs/androidTest-results/connected/
-          if-no-files-found: ignore
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - name: Collect only captured frames
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51299388137 -n android-e2e-report
+          tar -xf frames.tar --wildcards 'files/frame-*.png'
+          git add files/frame-*.png
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Android 16で撮影した長押しとフェードの連続スクリーンショット'
+          git push origin HEAD:docs/capture-fade-36fed4c
