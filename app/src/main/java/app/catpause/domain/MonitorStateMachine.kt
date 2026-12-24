@@ -95,6 +95,8 @@ internal class MonitorStateMachine {
                 observedAt - current.since < GRACE_MILLIS
             ) BreakDisplay.Unchanged else BreakDisplay.Hidden
             is Visit.Active -> {
+                // After dismissal, start fresh even if Android never reports Home.
+                session.enter(now)
                 val limit = limits[current.app] ?: return BreakDisplay.Hidden
                 when {
                     remaining > 0 -> BreakDisplay.Visible(remaining)
@@ -114,7 +116,6 @@ internal class MonitorStateMachine {
     }
 
     private fun leave() {
-        sessions[target]?.finishVisit()
         visit = Visit.Idle
     }
 

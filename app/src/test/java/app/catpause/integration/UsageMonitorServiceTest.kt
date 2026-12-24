@@ -42,6 +42,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowUsageStatsManager
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadow.api.Shadow
@@ -223,7 +226,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun `monitoring resumes three seconds after an unlock broadcast that precedes keyguard release`() {
+    fun `monitoring resumes on the next poll after keyguard release`() {
         preferences.setLimit(TARGET_APP.packageName, 5)
         val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
         keyguard.setKeyguardLocked(true)
@@ -232,7 +235,6 @@ class UsageMonitorServiceTest {
         advance(1_000)
         keyguard.setKeyguardLocked(false)
         openWindow(TARGET_APP)
-        advance(1_000) // Three seconds from the broadcast. The first poll starts the timer.
         assertCatAfter(5_000)
     }
 
@@ -246,7 +248,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun `starting the service again restores polling after the unlock retry expired`() {
+    fun `starting the service again during a delayed unlock keeps polling`() {
         preferences.setLimit(TARGET_APP.packageName, 5)
         val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
         keyguard.setKeyguardLocked(true)
@@ -272,7 +274,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun `starting the service while still locked preserves the scheduled unlock retry`() {
+    fun `starting the service while still locked keeps polling`() {
         preferences.setLimit(TARGET_APP.packageName, 5)
         val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
         keyguard.setKeyguardLocked(true)
@@ -282,26 +284,124 @@ class UsageMonitorServiceTest {
         controller.startCommand(0, 2)
         keyguard.setKeyguardLocked(false)
         openWindow(TARGET_APP)
-        advance(1_000)
         assertCatAfter(5_000)
     }
 
     @Test
-    fun `the unlock retry runs only once if the screen stays locked`() {
-        preferences.setLimit(TARGET_APP.packageName, 5)
+    fun `hour of uninterrupted playback shows six breaks`() {
+        preferences.setLimit(TARGET_APP.packageName, 300)
+        recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_RESUMED)
+        assertBreaksForHour(expectedFirst = 301_000)
+    }
+
+    @Test
+    fun `hour with late keyguard release resumes without reopening settings`() {
+        preferences.setLimit(TARGET_APP.packageName, 300)
         val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
         keyguard.setKeyguardLocked(true)
         advance(1_000)
         service.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
-        advance(3_500)
+        advance(3_100)
         keyguard.setKeyguardLocked(false)
-        openWindow(TARGET_APP)
-        advance(12_000)
-        assertTrue(overlays().isEmpty())
+        recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_RESUMED)
+        assertBreaksForHour()
     }
 
     @Test
-    fun `turning the screen off cancels a pending unlock retry`() {
+    fun `hour with service restart during a video recovers the foreground app`() {
+        preferences.setLimit(TARGET_APP.packageName, 300)
+        recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_RESUMED)
+        advance(20_000)
+        controller.destroy()
+        controller = Robolectric.buildService(UsageMonitorService::class.java).create()
+        service = controller.get()
+        controller.startCommand(0, 1)
+        assertBreaksForHour()
+    }
+
+    @Test
+    fun `hour with a late resume after a video transition recovers the timer`() {
+        preferences.setLimit(TARGET_APP.packageName, 300)
+        recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_RESUMED)
+        advance(20_000)
+        recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_PAUSED)
+        advance(1_100)
+        recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_RESUMED, age = 600)
+        assertBreaksForHour()
+    }
+
+    @Test
+    @Config(shadows = [FlakyUsageStats::class])
+    fun `hour with one unavailable history query preserves elapsed time`() {
+        preferences.setLimit(TARGET_APP.packageName, 300)
+        recordEvent(TARGET_APP, UsageEvents.Event.ACTIVITY_RESUMED)
+        advance(20_000)
+        FlakyUsageStats.failNext = true
+        advance(1_000)
+        assertFalse(FlakyUsageStats.failNext)
+        assertBreaksForHour(expectedFirst = 280_000)
+    }
+
+    @Test
+    fun `wake without a new activity does not replay pre-lock usage`() {
+        openWindow(TARGET_APP)
+        advance(40_000)
+        val power = shadowOf(service.getSystemService(PowerManager::class.java))
+        power.turnScreenOn(false)
+        advance(1_000)
+        power.turnScreenOn(true)
+        advance(70_000)
+        assertTrue(overlays().isEmpty())
+        openWindow(TARGET_APP)
+        assertCatAfter(60_000)
+    }
+
+    @Test
+    @Config(shadows = [FlakyUsageStats::class])
+    fun `unavailable history hides the cat without ending its break`() {
+        openWindow(TARGET_APP)
+        assertCatAfter(60_000)
+        FlakyUsageStats.failNext = true
+        openWindow(OTHER_APP)
+        assertTrue(overlays().isEmpty())
+        advance(1_000)
+        assertTrue(overlays().isEmpty())
+        openWindow(TARGET_APP)
+        assertEquals("あと 4:57", breakCountdown())
+    }
+
+    @Test
+    fun `hour after dismissal without a home event starts another countdown`() {
+        preferences.setLimit(TARGET_APP.packageName, 300)
+        registerHome()
+        openWindow(TARGET_APP)
+        assertCatAfter(300_000)
+        val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
+        touch(button, SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN)
+        advance(5_000)
+        assertTrue(overlays().isEmpty())
+        assertBreaksForHour(expectedFirst = 301_000)
+    }
+
+    private fun assertBreaksForHour(expectedFirst: Long? = null) {
+        var count = 0
+        var visible = false
+        var first: Long? = null
+        repeat(3_600) { second ->
+            advance(1_000)
+            val showing = overlays().isNotEmpty()
+            if (showing && !visible) {
+                count++
+                if (first == null) first = (second + 1) * 1_000L
+            }
+            visible = showing
+        }
+        assertEquals("first break at $first ms", 6, count)
+        if (expectedFirst != null) assertEquals(expectedFirst, first)
+    }
+
+    @Test
+    fun `screen off stops polling and wake resumes it without another unlock broadcast`() {
         preferences.setLimit(TARGET_APP.packageName, 5)
         val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
         val power = shadowOf(service.getSystemService(PowerManager::class.java))
@@ -310,13 +410,13 @@ class UsageMonitorServiceTest {
         service.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
         advance(500)
         power.turnScreenOn(false)
-        advance(500)
+        advance(8_000)
+        assertTrue(overlays().isEmpty())
         power.turnScreenOn(true)
         advance(500)
         keyguard.setKeyguardLocked(false)
         openWindow(TARGET_APP)
-        advance(8_000)
-        assertTrue(overlays().isEmpty())
+        assertCatAfter(5_000)
     }
 
     @Test
@@ -782,12 +882,12 @@ class UsageMonitorServiceTest {
         advance(1_000)
     }
 
-    private fun recordEvent(component: ComponentName, type: Int) {
+    private fun recordEvent(component: ComponentName, type: Int, age: Long = 0) {
         // Instrumented app code uses Robolectric's uptime as its wall clock.
         val event = EventBuilder.buildEvent()
             .setPackage(component.packageName)
             .setClass(component.className)
-            .setTimeStamp(SystemClock.uptimeMillis())
+            .setTimeStamp(SystemClock.uptimeMillis() - age)
             .setEventType(type)
             .build()
         shadowOf(service.getSystemService(UsageStatsManager::class.java)).addEvent(event)
@@ -828,5 +928,21 @@ class OfflineSettingsActivity : MainActivity() {
         override fun latest(): AppRelease? = null
 
         override fun download(release: AppRelease): java.io.File = error("No update is available")
+    }
+}
+
+@Implements(UsageStatsManager::class)
+class FlakyUsageStats : ShadowUsageStatsManager() {
+    companion object {
+        var failNext = false
+    }
+
+    @Implementation
+    override fun queryEvents(beginTime: Long, endTime: Long): UsageEvents? {
+        if (failNext) {
+            failNext = false
+            return null
+        }
+        return super.queryEvents(beginTime, endTime)
     }
 }

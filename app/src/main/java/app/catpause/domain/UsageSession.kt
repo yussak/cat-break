@@ -3,7 +3,6 @@ package app.catpause.domain
 internal class UsageSession {
     private var foregroundSince: Long? = null
     private var elapsedBeforePause = 0L
-    private var interruptionHandled = false
     private var breakEndsAt = 0L
 
     fun enter(now: Long) {
@@ -16,19 +15,14 @@ internal class UsageSession {
         foregroundSince = null
     }
 
-    fun finishVisit() {
-        if (interruptionHandled) resetUsage()
-    }
-
     fun resetUsage() {
         foregroundSince = null
         elapsedBeforePause = 0L
-        interruptionHandled = false
     }
 
     fun remaining(now: Long, limit: Long): Long? {
         val startedAt = foregroundSince ?: return null
-        if (interruptionHandled || now < startedAt) return null
+        if (now < startedAt) return null
         return (limit - elapsedBeforePause - (now - startedAt)).coerceAtLeast(0)
     }
 
@@ -42,6 +36,6 @@ internal class UsageSession {
 
     fun acknowledgeInterruption() {
         breakEndsAt = 0L
-        interruptionHandled = true
+        resetUsage()
     }
 }

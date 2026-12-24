@@ -29,7 +29,6 @@ class UsageSessionTest {
         session.enter(0)
         session.pause(20_000)
         session.pause(40_000)
-        session.finishVisit()
         assertNull(session.remaining(100_000, 60_000))
         session.enter(100_000)
         assertEquals(40_000L, session.remaining(100_000, 60_000))
@@ -37,13 +36,11 @@ class UsageSessionTest {
     }
 
     @Test
-    fun `leaving the app after acknowledging the interruption resets the timer`() {
+    fun `acknowledging the interruption resets the timer without leaving the app`() {
         val session = UsageSession()
         session.enter(0)
         session.acknowledgeInterruption()
-        session.enter(60_001)
         assertNull(session.remaining(60_001, 60_000))
-        session.finishVisit()
         session.enter(70_000)
         assertEquals(60_000L, session.remaining(70_000, 60_000))
     }
