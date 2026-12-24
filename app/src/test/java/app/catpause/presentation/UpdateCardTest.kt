@@ -31,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.LEGACY)
 class UpdateCardTest {
     @Test
-    fun `checks for and prepares a release published while the app stays open`() {
+    fun `offers without downloading a release published while the app stays open`() {
         withUpdate(permissionGranted = true) { activity, card, installer, source ->
             source.currentRelease = null
             card.onResume()
@@ -45,14 +45,14 @@ class UpdateCardTest {
             assertEquals(View.GONE, panel.visibility)
             advance(1)
             assertEquals(2, source.checks)
-            assertEquals(1, source.downloads)
+            assertEquals(0, source.downloads)
             assertEquals(View.VISIBLE, panel.visibility)
             assertEquals(activity.getString(R.string.update_apply), button.text.toString())
             assertEquals(UpdateInstaller.State.Idle, installer.state)
 
             advance(60_000)
             assertEquals(3, source.checks)
-            assertEquals(1, source.downloads)
+            assertEquals(0, source.downloads)
             assertTrue(activity.packageManager.packageInstaller.mySessions.isEmpty())
             button.performClick()
             assertTrue(installer.state is UpdateInstaller.State.Installing)
@@ -73,7 +73,7 @@ class UpdateCardTest {
 
             card.onResume()
             assertEquals(2, source.checks)
-            assertEquals(1, source.downloads)
+            assertEquals(0, source.downloads)
             assertEquals(UpdateInstaller.State.Idle, installer.state)
             assertEquals(activity.getString(R.string.update_apply),
                 activity.findViewById<Button>(R.id.update_button).text.toString())
@@ -85,7 +85,7 @@ class UpdateCardTest {
         withUpdate(permissionGranted = false) { activity, card, installer, source ->
             card.onResume()
             val button = activity.findViewById<Button>(R.id.update_button)
-            assertEquals(1, source.downloads)
+            assertEquals(0, source.downloads)
             assertEquals(activity.getString(R.string.update_apply), button.text.toString())
             assertEquals(UpdateInstaller.State.Idle, installer.state)
             assertNull(shadowOf(activity).nextStartedActivity)
@@ -116,7 +116,7 @@ class UpdateCardTest {
     fun `opens system confirmation once when required after the user taps update`() {
         withUpdate(permissionGranted = true) { activity, card, installer, source ->
             card.onResume()
-            assertEquals(1, source.downloads)
+            assertEquals(0, source.downloads)
             assertEquals(UpdateInstaller.State.Idle, installer.state)
             val button = activity.findViewById<Button>(R.id.update_button)
             button.performClick()
@@ -141,6 +141,56 @@ class UpdateCardTest {
             assertEquals(View.VISIBLE, button.visibility)
             assertEquals(activity.getString(R.string.update_retry), button.text.toString())
             assertEquals(1, source.downloads)
+        }
+    }
+
+    @Test
+    fun `installs on return if download finishes while paused`() {
+        withUpdate(permissionGranted = true) { activity, card, installer, source ->
+            card.onResume()
+            source.duringDownload = card::onPause
+            activity.findViewById<Button>(R.id.update_button).performClick()
+            assertEquals(UpdateInstaller.State.Idle, installer.state)
+
+            card.onResume()
+            assertTrue(installer.state is UpdateInstaller.State.Installing)
+            assertEquals(1, source.downloads)
+        }
+    }
+
+    @Test
+    fun `missing cached apk after granting permission requires a new tap`() {
+        withUpdate(permissionGranted = false) { activity, card, installer, source ->
+            card.onResume()
+            val button = activity.findViewById<Button>(R.id.update_button)
+            button.performClick()
+            button.performClick()
+            card.onPause()
+            assertTrue(source.apk.delete())
+            shadowOf(activity.packageManager).setCanRequestPackageInstalls(true)
+
+            card.onResume()
+            assertEquals(1, source.downloads)
+            assertEquals(UpdateInstaller.State.Idle, installer.state)
+            assertEquals(activity.getString(R.string.update_apply), button.text.toString())
+        }
+    }
+
+    @Test
+    fun `failed download waits for another tap even after a periodic check`() {
+        withUpdate(permissionGranted = true) { activity, card, installer, source ->
+            card.onResume()
+            source.duringDownload = { error("offline") }
+            val button = activity.findViewById<Button>(R.id.update_button)
+            button.performClick()
+            assertEquals(activity.getString(R.string.update_retry), button.text.toString())
+            source.duringDownload = {}
+            advance(60_000)
+            assertEquals(1, source.downloads)
+            assertEquals(UpdateInstaller.State.Idle, installer.state)
+            button.performClick()
+            assertEquals(2, source.downloads)
+            assertTrue(installer.state is UpdateInstaller.State.Installing)
         }
     }
 
@@ -185,8 +235,9 @@ class UpdateCardTest {
         .putExtra(PackageInstaller.EXTRA_SESSION_ID, sessionId)
         .putExtra(PackageInstaller.EXTRA_STATUS, status)
 
-    private class TestUpdateSource(private val apk: File) : AppUpdateSource {
+    private class TestUpdateSource(val apk: File) : AppUpdateSource {
         var currentRelease: AppRelease? = RELEASE
+        var duringDownload: () -> Unit = {}
         var checks = 0
             private set
         var downloads = 0
@@ -199,6 +250,7 @@ class UpdateCardTest {
 
         override fun download(release: AppRelease): File {
             downloads++
+            duringDownload()
             return apk
         }
     }

@@ -36,7 +36,6 @@ internal class UpdateCard(
     private var working = false
     private var resumed = false
     private var closed = false
-    private var installAfterPermission = false
     private data class PreparedUpdate(val release: AppRelease, val apk: File)
     private var ready: PreparedUpdate? = null
 
@@ -48,13 +47,9 @@ internal class UpdateCard(
             renderInstallation(installer.state)
             return
         }
-        if (installAfterPermission) {
-            installAfterPermission = false
-            val update = ready
-            if (update != null && activity.packageManager.canRequestPackageInstalls()) {
-                installReadyApk(update)
-                return
-            }
+        ready?.let {
+            installReadyApk(it)
+            return
         }
         check()
     }
@@ -77,22 +72,25 @@ internal class UpdateCard(
     }
 
     private fun check() {
-        if (!resumed || working || installer.isInstalling || installAfterPermission) return
-        val previous = ready
-        runInBackground(source::latest) complete@{ result ->
-            if (ready !== previous || installer.isInstalling || installAfterPermission) return@complete
+        if (!resumed || working || installer.isInstalling || ready != null) return
+        button.isEnabled = false
+        runInBackground(source::latest) { result ->
+            button.isEnabled = true
             result.onSuccess { release ->
                 if (release == null) {
-                    ready = null
                     panel.visibility = View.GONE
-                } else if (previous?.release != release || !previous.apk.isFile) {
-                    download(release)
+                } else {
+                    offerDownload(release)
                 }
             }.onFailure {
-                if (ready == null) {
-                    show(activity.getString(R.string.update_check_failed), R.string.update_check_again, ::check)
-                }
+                show(activity.getString(R.string.update_check_failed), R.string.update_check_again, ::check)
             }
+        }
+    }
+
+    private fun offerDownload(release: AppRelease) {
+        show(activity.getString(R.string.update_available, release.title), R.string.update_apply) {
+            download(release)
         }
     }
 
@@ -104,9 +102,7 @@ internal class UpdateCard(
             result.onSuccess { apk ->
                 val update = PreparedUpdate(release, apk)
                 ready = update
-                show(activity.getString(R.string.update_available, release.title), R.string.update_apply) {
-                    installReadyApk(update)
-                }
+                installReadyApk(update)
             }.onFailure {
                 show(activity.getString(R.string.update_download_failed), R.string.update_retry) {
                     download(release)
@@ -118,12 +114,13 @@ internal class UpdateCard(
     private fun installReadyApk(update: PreparedUpdate) {
         if (!resumed || ready !== update || installer.isInstalling) return
         if (!update.apk.isFile) {
-            download(update.release)
+            ready = null
+            offerDownload(update.release)
             return
         }
         if (!activity.packageManager.canRequestPackageInstalls()) {
             show(activity.getString(R.string.update_permission_needed), R.string.update_allow_installation) {
-                installAfterPermission = open(
+                open(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", activity.packageName, null))
                 )
             }
