@@ -13,42 +13,55 @@ internal class UsageEventReader(context: Context) {
     private val homePackage by lazy { context.packageManager.defaultHomePackage() }
     private var queryEnd: Long? = null
     private var lastObservation = 0L
+    private var lastTransition = -1L
+    private var nextCheck = 0L
 
-    fun restart() {
+    fun restart(since: Long = 0L) {
+        lastTransition = since - 1
         queryEnd = null
     }
 
-    fun read(wallTime: Long, now: Long, emit: (MonitorEvent, Long) -> Unit): Long {
+    fun read(wallTime: Long, now: Long, emit: (MonitorEvent, Long) -> Unit): Long? {
         // Allow the system time to record a transition before deciding whether to draw a cat.
         val until = wallTime - EVENT_DELAY_MILLIS
         val observedAt = now - EVENT_DELAY_MILLIS
+        // A clock adjustment while asleep can invalidate the lock timestamp.
+        if (queryEnd == null && lastTransition > wallTime) restart()
         val previousEnd = queryEnd
         if (previousEnd != null &&
             abs((until - previousEnd) - (observedAt - lastObservation)) > CLOCK_JUMP_MILLIS
         ) {
-            queryEnd = null
+            restart()
             emit(MonitorEvent.ResetUsage, observedAt)
         }
         val from = queryEnd
-        if (until > (from ?: 0L)) {
-            val events = usageStats.queryEvents(from ?: (until - INITIAL_LOOKBACK_MILLIS), until)
-            if (events == null) {
-                queryEnd = null
-                emit(MonitorEvent.ResetUsage, observedAt)
-            } else {
-                val event = UsageEvents.Event()
-                while (events.hasNextEvent() && events.getNextEvent(event)) {
-                    // The initial query selects the foreground app, then starts a fresh session.
-                    val eventTime = if (from == null) observedAt else {
-                        (observedAt - (until - event.timeStamp)).coerceAtLeast(lastObservation)
-                    }
-                    event.toMonitorEvent()?.let { emit(it, eventTime) }
-                }
-                queryEnd = until
-                lastObservation = observedAt
-            }
-        }
+        if (from != null && until <= from) return observedAt
 
+        // On startup the foreground activity may have been open for hours.
+        // Periodically overlap queries to catch transitions recorded after our last read.
+        val recheck = from == null || now >= nextCheck
+        val start = when {
+            from == null -> maxOf(lastTransition + 1, wallTime - now, until - INITIAL_LOOKBACK_MILLIS)
+            recheck -> from - 2 * CHECK_MILLIS
+            else -> from
+        }
+        if (start >= until) return null
+        // Keep the cursor and timer intact so the next poll retries the whole gap.
+        val events = usageStats.queryEvents(start.coerceAtLeast(0L), until) ?: return null
+        val event = UsageEvents.Event()
+        val alreadySeen = lastTransition
+        while (events.hasNextEvent() && events.getNextEvent(event)) {
+            if (event.timeStamp <= alreadySeen) continue
+            val transition = event.toMonitorEvent() ?: continue
+            val time = if (from == null) observedAt else {
+                (observedAt - (until - event.timeStamp)).coerceAtLeast(lastObservation)
+            }
+            emit(transition, time)
+            lastTransition = event.timeStamp
+        }
+        if (recheck) nextCheck = now + CHECK_MILLIS
+        queryEnd = until
+        lastObservation = observedAt
         return observedAt
     }
 
@@ -69,7 +82,8 @@ internal class UsageEventReader(context: Context) {
 
     private companion object {
         const val EVENT_DELAY_MILLIS = 250L
-        const val INITIAL_LOOKBACK_MILLIS = 15_000L
+        const val INITIAL_LOOKBACK_MILLIS = 24 * 60 * 60_000L
+        const val CHECK_MILLIS = 30_000L
         const val CLOCK_JUMP_MILLIS = 2_000L
     }
 }

@@ -31,9 +31,6 @@ class UsageMonitorService : Service() {
     private val monitor by lazy { MonitorUseCase(overlay) }
     private lateinit var reader: UsageEventReader
     private val poll = Runnable { pollForegroundApp() }
-    private val retryUnlock = Runnable {
-        if (running && screenIsAvailable()) handler.post(poll)
-    }
     private lateinit var preferences: PausePreferences
     private var running = false
 
@@ -48,9 +45,12 @@ class UsageMonitorService : Service() {
 
     private val screenState = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val unlock = intent.action == Intent.ACTION_USER_PRESENT
-            if (unlock && handler.hasCallbacks(poll) && screenIsAvailable()) return
-            restartPolling(retryIfLocked = unlock)
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                handler.removeCallbacks(poll)
+                resetForLock()
+            } else if (running && !handler.hasCallbacks(poll)) {
+                handler.post(poll)
+            }
         }
     }
 
@@ -82,10 +82,6 @@ class UsageMonitorService : Service() {
             startForeground(NOTIFICATION_ID, monitoringNotification())
             running = true
             restartPolling()
-        } else if (!handler.hasCallbacks(poll) && screenIsAvailable()) {
-            // The service can outlive its last unlock retry. Resume without resetting timers.
-            handler.removeCallbacks(retryUnlock)
-            handler.post(poll)
         }
         return START_STICKY
     }
@@ -99,41 +95,41 @@ class UsageMonitorService : Service() {
         super.onDestroy()
     }
 
-    private fun restartPolling(retryIfLocked: Boolean = false) {
-        handler.removeCallbacks(retryUnlock)
+    private fun restartPolling() {
         handler.removeCallbacks(poll)
         reader.restart()
         monitor.configure(preferences.activeLimits)
-        if (!running) return
-        if (screenIsAvailable()) {
-            handler.post(poll)
-        } else if (retryIfLocked) {
-            // Allow one more check if the unlock broadcast preceded the keyguard update.
-            handler.postDelayed(retryUnlock, UNLOCK_RETRY_MILLIS)
-        }
+        if (running) handler.post(poll)
+    }
+
+    private fun resetForLock() {
+        // Don't restore an activity from before the screen was locked.
+        reader.restart(since = System.currentTimeMillis())
+        monitor.reset()
     }
 
     private fun pollForegroundApp() {
         if (!running) return
+        if (!getSystemService(PowerManager::class.java).isInteractive) {
+            resetForLock()
+            return
+        }
         if (!preferences.enabled || !hasMonitoringPermissions()) {
             monitor.reset()
             stopSelf()
             return
         }
-        if (!screenIsAvailable()) {
-            restartPolling()
-            return
+        // A screen-on or unlock broadcast can precede the actual keyguard release.
+        if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
+            resetForLock()
+        } else {
+            val now = SystemClock.elapsedRealtime()
+            val observedAt = reader.read(System.currentTimeMillis(), now, monitor::onEvent)
+            // Don't block another app while the foreground is unknown.
+            if (observedAt == null) overlay.hide() else monitor.tick(observedAt, now)
         }
-
-        val now = SystemClock.elapsedRealtime()
-        val observedAt = reader.read(System.currentTimeMillis(), now, monitor::onEvent)
-        monitor.tick(observedAt, now)
         handler.postDelayed(poll, POLL_MILLIS)
     }
-
-    private fun screenIsAvailable(): Boolean =
-        getSystemService(PowerManager::class.java).isInteractive &&
-            !getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
     private fun monitoringNotification(): Notification {
         val channel = NotificationChannel(
@@ -156,7 +152,6 @@ class UsageMonitorService : Service() {
     private companion object {
         const val NOTIFICATION_ID = 1
         const val CHANNEL_ID = "app-monitor"
-        const val UNLOCK_RETRY_MILLIS = 3_000L
         const val POLL_MILLIS = 1_000L
     }
 }
