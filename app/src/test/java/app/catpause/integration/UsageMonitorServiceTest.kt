@@ -386,11 +386,12 @@ class UsageMonitorServiceTest {
         touch(button, SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN)
         advance(10_000)
         assertTrue(overlays().isEmpty())
-        advance(750) // The first poll after dismissal starts the new usage session.
-        assertBreaksForHour(expectedFirst = 301_000)
+        // Allow one poll to resume tracking and one to observe the full five minutes.
+        val first = assertBreaksForHour()
+        assertTrue("first break at $first ms", first in 301_000L..302_000L)
     }
 
-    private fun assertBreaksForHour(expectedFirst: Long? = null) {
+    private fun assertBreaksForHour(expectedFirst: Long? = null): Long {
         var count = 0
         var visible = false
         var first: Long? = null
@@ -405,6 +406,7 @@ class UsageMonitorServiceTest {
         }
         assertEquals("first break at $first ms", 6, count)
         if (expectedFirst != null) assertEquals(expectedFirst, first)
+        return checkNotNull(first)
     }
 
     @Test
