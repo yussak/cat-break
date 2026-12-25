@@ -100,21 +100,43 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
 
     private fun updateBreak(view: View, remainingMillis: Long, endsAt: Long) {
         val image = view.findViewById<ImageView>(R.id.break_cat)
-        val resource = scenes.drawable(endsAt, ValueAnimator.areAnimatorsEnabled())
+        val motion = ValueAnimator.areAnimatorsEnabled()
+        val resource = scenes.drawable(endsAt, remainingMillis, motion)
         if (image.tag != resource) {
-            image.tag = resource
-            (image.drawable as? Animatable)?.stop()
+            clearFade(view)
+            val outgoing = image.drawable
+            (outgoing as? Animatable)?.stop()
             image.setImageResource(resource)
+            image.tag = resource
             (image.drawable as? Animatable)?.start()
+            if (motion && outgoing is Animatable) {
+                // Fade the old frame and its opaque background together over the new cat.
+                val previous = view.findViewById<ImageView>(R.id.previous_cat)
+                previous.setImageDrawable(outgoing)
+                previous.alpha = 1f
+                previous.visibility = View.VISIBLE
+                previous.animate().alpha(0f).setDuration(600L).withEndAction {
+                    previous.visibility = View.GONE
+                    previous.setImageDrawable(null)
+                }.start()
+            }
         }
         val seconds = (remainingMillis + 999L) / 1_000L
         view.findViewById<TextView>(R.id.break_countdown).text =
             context.getString(R.string.break_countdown, seconds / 60L, seconds % 60L)
     }
 
+    private fun clearFade(view: View) {
+        val previous = view.findViewById<ImageView>(R.id.previous_cat)
+        previous.animate().cancel()
+        previous.visibility = View.GONE
+        previous.setImageDrawable(null)
+    }
+
     override fun hide() {
         val view = overlay ?: return
         overlay = null
+        clearFade(view)
         (view.findViewById<ImageView>(R.id.break_cat).drawable as? Animatable)?.stop()
         windows.removeViewImmediate(view)
     }

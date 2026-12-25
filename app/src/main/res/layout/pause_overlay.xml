@@ -15,12 +15,26 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <ImageView
-            android:id="@+id/break_cat"
+        <FrameLayout
             android:layout_width="224dp"
             android:layout_height="224dp"
-            android:importantForAccessibility="no"
-            tools:src="@drawable/cat_tuxedo" />
+            android:importantForAccessibility="noHideDescendants">
+
+            <ImageView
+                android:id="@+id/break_cat"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                tools:src="@drawable/cat_tuxedo" />
+
+            <ImageView
+                android:id="@+id/previous_cat"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/page"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/break_countdown"

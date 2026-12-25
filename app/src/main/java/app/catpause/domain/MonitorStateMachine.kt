@@ -119,8 +119,8 @@ internal class MonitorStateMachine {
         visit = Visit.Idle
     }
 
-    private companion object {
+    companion object {
         const val BREAK_MILLIS = 5 * 60_000L
-        const val GRACE_MILLIS = 1_000L
+        private const val GRACE_MILLIS = 1_000L
     }
 }

@@ -1,6 +1,7 @@
 package app.catpause.presentation
 
 import app.catpause.R
+import app.catpause.domain.MonitorStateMachine
 import kotlin.random.Random
 
 internal class CatScenes(private val seed: Long = Random.nextLong()) {
@@ -13,9 +14,29 @@ internal class CatScenes(private val seed: Long = Random.nextLong()) {
         Cat(R.drawable.break_guitar_tuxedo, R.drawable.cat_tuxedo)
     )
 
-    // A break's deadline survives hiding the overlay and switching between monitored apps.
-    fun drawable(endsAt: Long, motionEnabled: Boolean): Int {
-        val cat = cats.random(Random(seed xor endsAt))
-        return if (motionEnabled) cat.guitar else cat.portrait
+    private var deadline: Long? = null
+    private var lineup = emptyList<Cat>()
+
+    fun drawable(endsAt: Long, remainingMillis: Long, motionEnabled: Boolean): Int {
+        if (deadline != endsAt) {
+            // Recreate the same order when returning from another app's break.
+            val random = Random(seed xor endsAt)
+            lineup = buildList<Cat> {
+                while (size * SLOT_MILLIS < MonitorStateMachine.BREAK_MILLIS) {
+                    val round = cats.shuffled(random).toMutableList()
+                    if (round.first() == lastOrNull()) round.reverse()
+                    addAll(round)
+                }
+            }
+            deadline = endsAt
+        }
+        if (!motionEnabled) return lineup.first().portrait
+        val elapsed = MonitorStateMachine.BREAK_MILLIS - remainingMillis
+        val index = (elapsed / SLOT_MILLIS).toInt().coerceIn(lineup.indices)
+        return lineup[index].guitar
+    }
+
+    private companion object {
+        const val SLOT_MILLIS = 15_000L
     }
 }
