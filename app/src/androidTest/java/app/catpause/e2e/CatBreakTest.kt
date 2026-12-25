@@ -41,7 +41,7 @@ class CatBreakTest {
             }
             requireObject(target).click()
         }
-        requireObject(By.text("$TARGET_LABEL · 5秒"))
+        requireObject(By.text("$TARGET_LABEL · 3秒"))
         requireObject(By.text("監視中"))
     }
 
@@ -71,7 +71,7 @@ class CatBreakTest {
         requireObject(By.res(APP, "app_search")).text = "E2E TARGET"
         requireObject(added)
         requireObject(By.res("android", "button2")).click()
-        requireObject(By.text("$TARGET_LABEL · 5秒"))
+        requireObject(By.text("$TARGET_LABEL · 3秒"))
     }
 
     @Test
@@ -94,7 +94,7 @@ class CatBreakTest {
         requireObject(By.pkg(device.launcherPackageName))
 
         openTarget()
-        assertCatStaysHidden(2_000)
+        assertCatStaysHidden(1_000)
         requireObject(catButton, 7_000)
     }
 
@@ -103,7 +103,7 @@ class CatBreakTest {
     fun `returning from the home screen resumes the countdown`() {
         openTarget(freshTask = true)
         counter(0)
-        assertCatStaysHidden(2_500)
+        assertCatStaysHidden(1_500)
 
         assertTrue(device.pressHome())
         requireObject(By.pkg(device.launcherPackageName))

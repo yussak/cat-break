@@ -514,11 +514,13 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun `saved limits of 10 seconds are updated to 5 seconds`() {
+    fun `saved limits of 5 and 10 seconds are updated to 3 seconds`() {
         preferences.setLimit(TARGET_APP.packageName, 10)
         preferences.setLimit(OTHER_APP.packageName, 30)
-        assertEquals(5, PausePreferences(service).limitFor(TARGET_APP.packageName))
+        assertEquals(3, PausePreferences(service).limitFor(TARGET_APP.packageName))
         assertEquals(30, preferences.limitFor(OTHER_APP.packageName))
+        preferences.setLimit(TARGET_APP.packageName, 5)
+        assertEquals(3, PausePreferences(service).limitFor(TARGET_APP.packageName))
     }
 
     @Test
@@ -542,8 +544,8 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun `invalid input preserves the 5 second limit until corrected to one minute`() {
-        preferences.setLimit(TARGET_APP.packageName, 5)
+    fun `invalid input preserves the 3 second limit until corrected to one minute`() {
+        preferences.setLimit(TARGET_APP.packageName, 3)
         withLimitDialog { dialog, field ->
             val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             assertEquals("", field.text.toString())
@@ -553,7 +555,7 @@ class UsageMonitorServiceTest {
                 save.performClick()
                 assertTrue("Dialog closed for '$input'", dialog.isShowing)
                 assertEquals(service.getString(R.string.invalid_minutes), field.error?.toString())
-                assertEquals(5, preferences.limitFor(TARGET_APP.packageName))
+                assertEquals(3, preferences.limitFor(TARGET_APP.packageName))
             }
 
             field.setText("1")
@@ -574,21 +576,21 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun `a 5 second limit persists and shows the cat on the next poll`() {
+    fun `a 3 second limit persists and shows the cat on the next poll`() {
         val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
         try {
             val activity = settings.get()
             activity.findViewById<Button>(R.id.limit_button).performClick()
             ShadowAlertDialog.getLatestAlertDialog()
                 .findViewById<Button>(R.id.debug_limit).performClick()
-            assertEquals(5, PausePreferences(service).limitFor(TARGET_APP.packageName))
-            assertTrue(activity.findViewById<Button>(R.id.limit_button).text.toString().endsWith("5秒"))
+            assertEquals(3, PausePreferences(service).limitFor(TARGET_APP.packageName))
+            assertTrue(activity.findViewById<Button>(R.id.limit_button).text.toString().endsWith("3秒"))
         } finally {
             settings.pause().stop().destroy()
         }
 
         openWindow(TARGET_APP)
-        assertCatAfter(5_000)
+        assertCatAfter(3_000)
     }
 
     @Test
