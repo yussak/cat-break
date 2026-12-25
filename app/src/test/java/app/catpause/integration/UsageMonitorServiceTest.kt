@@ -761,7 +761,7 @@ class UsageMonitorServiceTest {
         } finally {
             down.recycle()
         }
-        advance(5_000)
+        advance(10_000)
         assertNull(shadowOf(service).nextStartedActivity)
         val afterHold = breakCountdown()
         assertTrue(afterHold < beforeHold)
@@ -773,7 +773,7 @@ class UsageMonitorServiceTest {
     }
 
     @Test
-    fun `releasing the button before five seconds keeps the cat in place`() {
+    fun `releasing the button before ten seconds keeps the cat in place`() {
         openWindow(TARGET_APP)
         advance(60_000)
 
@@ -783,14 +783,14 @@ class UsageMonitorServiceTest {
         assertFalse(button.performClick())
         val pressedAt = SystemClock.uptimeMillis()
         touch(button, pressedAt, MotionEvent.ACTION_DOWN)
-        advance(2_500)
+        advance(5_000)
         assertTrue(button.background.level in 4_900..5_000)
         assertEquals("退いてもらう", button.text.toString())
-        advance(2_499)
+        advance(4_999)
         assertTrue(button.background.level > 9_900)
         touch(button, pressedAt, MotionEvent.ACTION_UP)
         assertEquals(0, button.background.level)
-        advance(5_000)
+        advance(10_000)
         assertNull(shadowOf(service).nextStartedActivity)
         assertEquals(1, overlays().size)
     }
@@ -804,7 +804,7 @@ class UsageMonitorServiceTest {
         val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
         val pressedAt = SystemClock.uptimeMillis()
         touch(button, pressedAt, MotionEvent.ACTION_DOWN)
-        advance(4_999)
+        advance(9_999)
         assertNull(shadowOf(service).nextStartedActivity)
         assertEquals(1, overlays().size)
         advance(1)
@@ -828,7 +828,7 @@ class UsageMonitorServiceTest {
         advance(4_000)
         touch(button, pressedAt, MotionEvent.ACTION_MOVE, x = -1f)
         assertEquals(0, button.background.level)
-        advance(5_000)
+        advance(10_000)
         assertNull(shadowOf(service).nextStartedActivity)
         assertEquals(1, overlays().size)
     }
@@ -841,7 +841,7 @@ class UsageMonitorServiceTest {
         touch(button, SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN)
         advance(3_000)
         openWindow(OTHER_APP)
-        advance(5_000)
+        advance(10_000)
         assertNull(shadowOf(service).nextStartedActivity)
     }
 

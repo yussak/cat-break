@@ -86,6 +86,6 @@ internal class HoldButton @JvmOverloads constructor(
     private companion object {
         const val FRAME_MILLIS = 16L
         const val FULL_LEVEL = 10_000
-        const val HOLD_MILLIS = 5_000L
+        const val HOLD_MILLIS = 10_000L
     }
 }

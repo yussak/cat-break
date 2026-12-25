@@ -86,10 +86,10 @@ class CatBreakTest {
         val initialTime = requireObject(countdown).text
         assertTrue(initialTime.matches(Regex("あと [0-5]:[0-5][0-9]")))
 
-        holdCat(4_000)
+        holdCat(9_000)
         requireObject(catButton)
         assertNotEquals(initialTime, requireObject(countdown).text)
-        holdCat(5_500)
+        holdCat(10_500)
         assertTrue("The cat should disappear after the full hold", device.wait(Until.gone(catButton), UI_TIMEOUT))
         requireObject(By.pkg(device.launcherPackageName))
 
