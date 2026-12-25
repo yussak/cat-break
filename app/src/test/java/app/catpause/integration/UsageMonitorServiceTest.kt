@@ -381,6 +381,8 @@ class UsageMonitorServiceTest {
         openWindow(TARGET_APP)
         assertCatAfter(300_000)
         val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
+        // Start between polls so confirmation and the next poll have distinct timestamps.
+        advance(250)
         touch(button, SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN)
         advance(10_000)
         assertTrue(overlays().isEmpty())
@@ -802,6 +804,8 @@ class UsageMonitorServiceTest {
         assertCatAfter(60_000)
 
         val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
+        // Start between polls, as in the continuous usage test.
+        advance(250)
         val pressedAt = SystemClock.uptimeMillis()
         touch(button, pressedAt, MotionEvent.ACTION_DOWN)
         advance(9_999)
