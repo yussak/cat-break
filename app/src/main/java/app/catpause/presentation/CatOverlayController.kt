@@ -23,6 +23,7 @@ import android.widget.Toast
 import app.catpause.HoldButton
 import app.catpause.R
 import app.catpause.application.BreakOverlay
+import app.catpause.domain.MonitorStateMachine
 
 internal class CatOverlayController(private val context: Context, focusMode: Boolean) : BreakOverlay {
     var focusMode = focusMode
@@ -101,7 +102,8 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
     private fun updateBreak(view: View, remainingMillis: Long, endsAt: Long) {
         val image = view.findViewById<ImageView>(R.id.break_cat)
         val motion = ValueAnimator.areAnimatorsEnabled()
-        val resource = scenes.drawable(endsAt, remainingMillis, motion)
+        val elapsed = MonitorStateMachine.BREAK_MILLIS - remainingMillis
+        val resource = scenes.drawable(endsAt, elapsed, motion)
         if (image.tag != resource) {
             clearFade(view)
             val outgoing = image.drawable
