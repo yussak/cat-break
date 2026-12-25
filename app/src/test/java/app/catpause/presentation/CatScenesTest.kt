@@ -10,7 +10,7 @@ class CatScenesTest {
         R.drawable.break_guitar to R.drawable.cat_tabby,
         R.drawable.break_guitar_calico to R.drawable.cat_calico,
         R.drawable.break_guitar_tortoiseshell to R.drawable.cat_tortoiseshell,
-        R.drawable.break_guitar_tuxedo to R.drawable.cat_tuxedo
+        R.drawable.break_piano_tuxedo to R.drawable.cat_tuxedo
     )
 
     @Test

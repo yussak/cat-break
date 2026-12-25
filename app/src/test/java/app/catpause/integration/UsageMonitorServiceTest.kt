@@ -140,7 +140,7 @@ class UsageMonitorServiceTest {
             R.drawable.break_guitar,
             R.drawable.break_guitar_tortoiseshell,
             R.drawable.break_guitar_calico,
-            R.drawable.break_guitar_tuxedo,
+            R.drawable.break_piano_tuxedo,
             R.drawable.cat_tabby,
             R.drawable.cat_calico,
             R.drawable.cat_tuxedo,

@@ -5,13 +5,13 @@ import app.catpause.domain.MonitorStateMachine
 import kotlin.random.Random
 
 internal class CatScenes(private val seed: Long = Random.nextLong()) {
-    private data class Cat(val guitar: Int, val portrait: Int)
+    private data class Cat(val animation: Int, val portrait: Int)
 
     private val cats = listOf(
         Cat(R.drawable.break_guitar, R.drawable.cat_tabby),
         Cat(R.drawable.break_guitar_tortoiseshell, R.drawable.cat_tortoiseshell),
         Cat(R.drawable.break_guitar_calico, R.drawable.cat_calico),
-        Cat(R.drawable.break_guitar_tuxedo, R.drawable.cat_tuxedo)
+        Cat(R.drawable.break_piano_tuxedo, R.drawable.cat_tuxedo)
     )
 
     private var deadline: Long? = null
@@ -33,7 +33,7 @@ internal class CatScenes(private val seed: Long = Random.nextLong()) {
         if (!motionEnabled) return lineup.first().portrait
         val elapsed = MonitorStateMachine.BREAK_MILLIS - remainingMillis
         val index = (elapsed / SLOT_MILLIS).toInt().coerceIn(lineup.indices)
-        return lineup[index].guitar
+        return lineup[index].animation
     }
 
     private companion object {
