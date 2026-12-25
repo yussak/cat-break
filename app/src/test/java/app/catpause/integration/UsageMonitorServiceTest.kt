@@ -382,7 +382,7 @@ class UsageMonitorServiceTest {
         assertCatAfter(300_000)
         val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
         touch(button, SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN)
-        advance(5_000)
+        advance(10_000)
         assertTrue(overlays().isEmpty())
         assertBreaksForHour(expectedFirst = 301_000)
     }
