@@ -137,6 +137,10 @@ class UsageMonitorServiceTest {
         val image = cat.findViewById<ImageView>(R.id.break_cat)
         val shownCat = checkNotNull(image.drawable)
         assertTrue(shadowOf(shownCat).createdFromResId in setOf(
+            R.drawable.break_guitar,
+            R.drawable.break_guitar_tortoiseshell,
+            R.drawable.break_guitar_calico,
+            R.drawable.break_guitar_tuxedo,
             R.drawable.cat_tabby,
             R.drawable.cat_calico,
             R.drawable.cat_tuxedo,

@@ -8,15 +8,18 @@ import org.junit.Test
 class MonitorUseCaseTest {
     private class Overlay : BreakOverlay {
         var remaining: Long? = null
+        var deadline: Long? = null
         var confirm: (() -> Unit)? = null
 
-        override fun show(remainingMillis: Long, onConfirmed: () -> Unit) {
+        override fun show(remainingMillis: Long, endsAt: Long, onConfirmed: () -> Unit) {
             remaining = remainingMillis
+            deadline = endsAt
             confirm = onConfirmed
         }
 
         override fun hide() {
             remaining = null
+            deadline = null
             confirm = null
         }
     }
@@ -24,6 +27,18 @@ class MonitorUseCaseTest {
     private val overlay = Overlay()
     private val monitor = MonitorUseCase(overlay).apply { configure(mapOf("a" to 10, "b" to 10)) }
     private val resume = MonitorEvent.Resume("a", "First")
+
+    @Test
+    fun `returning from home keeps the same break deadline`() {
+        monitor.onEvent(resume, 0)
+        monitor.tick(10_000, 10_250)
+        assertEquals(310_250L, overlay.deadline)
+        monitor.onEvent(MonitorEvent.Home, 15_000)
+        assertNull(overlay.deadline)
+        monitor.onEvent(resume, 35_000)
+        monitor.tick(36_000, 36_250)
+        assertEquals(310_250L, overlay.deadline)
+    }
 
     @Test
     fun `a late pause from the previous activity does not stop the timer`() {

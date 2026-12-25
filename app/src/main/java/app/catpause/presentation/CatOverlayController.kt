@@ -1,10 +1,12 @@
 package app.catpause.presentation
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.graphics.drawable.Animatable
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.util.Log
@@ -32,6 +34,7 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
     private val overlayContext by lazy { createOverlayContext() }
     private val windows by lazy { overlayContext.getSystemService(WindowManager::class.java) }
     private var overlay: View? = null
+    private val scenes = CatScenes()
 
     private fun createOverlayContext(): Context {
         if (Build.VERSION.SDK_INT < 30) return context
@@ -41,9 +44,9 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
             .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
     }
 
-    override fun show(remainingMillis: Long, onConfirmed: () -> Unit) {
+    override fun show(remainingMillis: Long, endsAt: Long, onConfirmed: () -> Unit) {
         overlay?.let { view ->
-            updateBreakCountdown(view, remainingMillis)
+            updateBreak(view, remainingMillis, endsAt)
             return
         }
         val theme = ContextThemeWrapper(overlayContext, R.style.Theme_CatPause)
@@ -51,8 +54,6 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
         @SuppressLint("InflateParams")
         val view = LayoutInflater.from(theme).inflate(R.layout.pause_overlay, null)
         view.accessibilityPaneTitle = context.getString(R.string.app_name)
-        view.findViewById<ImageView>(R.id.break_cat).setImageResource(CAT_DRAWABLES.random())
-        updateBreakCountdown(view, remainingMillis)
         val button = view.findViewById<HoldButton>(R.id.move_cat_button)
         button.isEnabled = !focusMode
         button.onConfirmed = {
@@ -87,6 +88,7 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
         try {
             windows.addView(view, params)
             overlay = view
+            updateBreak(view, remainingMillis, endsAt)
         } catch (error: WindowManager.BadTokenException) {
             Log.w(TAG, "Unable to show the break overlay", error)
         } catch (error: WindowManager.InvalidDisplayException) {
@@ -96,7 +98,15 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
         }
     }
 
-    private fun updateBreakCountdown(view: View, remainingMillis: Long) {
+    private fun updateBreak(view: View, remainingMillis: Long, endsAt: Long) {
+        val image = view.findViewById<ImageView>(R.id.break_cat)
+        val resource = scenes.drawable(endsAt, ValueAnimator.areAnimatorsEnabled())
+        if (image.tag != resource) {
+            image.tag = resource
+            (image.drawable as? Animatable)?.stop()
+            image.setImageResource(resource)
+            (image.drawable as? Animatable)?.start()
+        }
         val seconds = (remainingMillis + 999L) / 1_000L
         view.findViewById<TextView>(R.id.break_countdown).text =
             context.getString(R.string.break_countdown, seconds / 60L, seconds % 60L)
@@ -105,16 +115,11 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
     override fun hide() {
         val view = overlay ?: return
         overlay = null
+        (view.findViewById<ImageView>(R.id.break_cat).drawable as? Animatable)?.stop()
         windows.removeViewImmediate(view)
     }
 
     private companion object {
         const val TAG = "CatOverlayController"
-        val CAT_DRAWABLES = intArrayOf(
-            R.drawable.cat_tabby,
-            R.drawable.cat_calico,
-            R.drawable.cat_tuxedo,
-            R.drawable.cat_tortoiseshell
-        )
     }
 }
