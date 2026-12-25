@@ -386,6 +386,7 @@ class UsageMonitorServiceTest {
         touch(button, SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN)
         advance(10_000)
         assertTrue(overlays().isEmpty())
+        advance(750) // The first poll after dismissal starts the new usage session.
         assertBreaksForHour(expectedFirst = 301_000)
     }
 
