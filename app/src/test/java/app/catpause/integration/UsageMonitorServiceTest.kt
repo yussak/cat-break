@@ -779,9 +779,15 @@ class UsageMonitorServiceTest {
         assertEquals(View.GONE, stage.visibility)
         assertEquals(View.VISIBLE, photo.visibility)
         assertEquals(service.getString(R.string.end_break), button.text.toString())
+        assertEquals(View.VISIBLE, button.visibility)
+        preferences.focusMode = true
+        assertEquals(View.GONE, button.visibility)
         val first = checkNotNull(photo.drawable)
         advance(40_000)
         assertSame(first, photo.drawable)
+        assertEquals(View.GONE, button.visibility)
+        preferences.focusMode = false
+        assertEquals(View.VISIBLE, button.visibility)
         preferences.landscapeMode = false
         advance(2_000)
         assertSame(view, overlays().single())
@@ -798,7 +804,7 @@ class UsageMonitorServiceTest {
         advance(60_000)
         val button = overlays().single().findViewById<Button>(R.id.move_cat_button)
         assertFalse(button.isEnabled)
-        assertEquals(0xFF808080.toInt(), button.currentTextColor)
+        assertEquals(View.GONE, button.visibility)
         val beforeHold = breakCountdown()
         val now = SystemClock.uptimeMillis()
         val down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, 1f, 1f, 0)
@@ -814,6 +820,7 @@ class UsageMonitorServiceTest {
 
         preferences.focusMode = false
         assertTrue(button.isEnabled)
+        assertEquals(View.VISIBLE, button.visibility)
         assertEquals(android.graphics.Color.WHITE, button.currentTextColor)
         assertEquals(afterHold, breakCountdown())
     }
