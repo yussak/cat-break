@@ -61,22 +61,12 @@ AndroidのMediaSessionから再生中の動画タイトルと再生状態を取�
 
 猫と行動の組み合わせは、12通りをひと通り見るまで重複しません。同じ猫や同じ行動が続くこともありません。ホーム画面に移っても交代は進み、戻ると休憩の経過時間に合った猫が現れます。端末のアニメーションをオフにすると、休憩中は最初の猫の静止画が表示されます。
 
-### 演奏
-
-| キジトラ・アコースティックギター | 三毛猫・フルアコ | 白黒猫・ピアノ | サビ猫・エレキギター |
-| :---: | :---: | :---: | :---: |
-| ![弦を弾くたびに音符が浮かぶキジトラ](docs/overlay-tabby.gif) | ![三毛猫がフルアコを弾くと、アンプから音符が浮かぶ様子](docs/overlay-calico.gif) | ![寝そべって鍵盤を押し、やがて居眠りする白黒猫](docs/overlay-tuxedo.gif) | ![サビ猫が赤いエレキギターをかき鳴らすと、黒いアンプから稲妻が出る様子](docs/overlay-tortoiseshell.gif) |
-
-キジトラが弦を弾くと音符がふわりと浮かび、三毛猫の音符は足元のアンプから飛び出します。白黒猫が鍵盤に前足をのせたまま眠ると、音符も消えます。赤いエレキギターをかき鳴らすサビ猫のアンプからは、稲妻が飛び出します。
-
-### ゲームと読書
-
-| 猫 | ゲーム | 読書 |
-| :--- | :---: | :---: |
-| キジトラ | <img src="app/src/main/res/drawable-nodpi/break_game_tabby.webp" width="200" alt="キジトラのポテチをつまみながらプレイ"> | <img src="app/src/main/res/drawable-nodpi/break_reading_tabby.webp" width="200" alt="キジトラの新聞を下げてこちらをじろり"> |
-| 三毛猫 | <img src="app/src/main/res/drawable-nodpi/break_game_calico.webp" width="200" alt="三毛猫の携帯ゲーム機でステージクリア"> | <img src="app/src/main/res/drawable-nodpi/break_reading_calico.webp" width="200" alt="三毛猫の丸眼鏡をかけて紅茶と小説"> |
-| 白黒猫 | <img src="app/src/main/res/drawable-nodpi/break_game_tuxedo.webp" width="200" alt="白黒猫の寝落ちしてゲームオーバー"> | <img src="app/src/main/res/drawable-nodpi/break_reading_tuxedo.webp" width="200" alt="白黒猫の眠って顔に漫画が落ちる"> |
-| サビ猫 | <img src="app/src/main/res/drawable-nodpi/break_game_tortoiseshell.webp" width="200" alt="サビ猫の体ごと傾けてボタンを連打"> | <img src="app/src/main/res/drawable-nodpi/break_reading_tortoiseshell.webp" width="200" alt="サビ猫の漫画の決めポーズをまねる"> |
+| 猫 | 演奏 | ゲーム | 読書 |
+| :--- | :---: | :---: | :---: |
+| キジトラ | <img src="docs/overlay-tabby.gif" width="200" alt="アコースティックギターを弾くキジトラ"> | <img src="app/src/main/res/drawable-nodpi/break_game_tabby.webp" width="200" alt="ゲームをするキジトラ"> | <img src="app/src/main/res/drawable-nodpi/break_reading_tabby.webp" width="200" alt="読書をするキジトラ"> |
+| 三毛猫 | <img src="docs/overlay-calico.gif" width="200" alt="フルアコを弾く三毛猫"> | <img src="app/src/main/res/drawable-nodpi/break_game_calico.webp" width="200" alt="ゲームをする三毛猫"> | <img src="app/src/main/res/drawable-nodpi/break_reading_calico.webp" width="200" alt="読書をする三毛猫"> |
+| 白黒猫 | <img src="docs/overlay-tuxedo.gif" width="200" alt="ピアノを弾く白黒猫"> | <img src="app/src/main/res/drawable-nodpi/break_game_tuxedo.webp" width="200" alt="ゲームをする白黒猫"> | <img src="app/src/main/res/drawable-nodpi/break_reading_tuxedo.webp" width="200" alt="読書をする白黒猫"> |
+| サビ猫 | <img src="docs/overlay-tortoiseshell.gif" width="200" alt="エレキギターを弾くサビ猫"> | <img src="app/src/main/res/drawable-nodpi/break_game_tortoiseshell.webp" width="200" alt="ゲームをするサビ猫"> | <img src="app/src/main/res/drawable-nodpi/break_reading_tortoiseshell.webp" width="200" alt="読書をするサビ猫"> |
 
 アプリの画面は、Android 16相当のテスト環境（Robolectric）で描画しています。休憩画面のGIFでは猫の種類と残り時間を固定し、長押し中の色の変化を再現しています。
 
