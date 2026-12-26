@@ -29,6 +29,11 @@ import app.catpause.application.AppUpdateSource
 import app.catpause.application.MonitoringStatus
 import app.catpause.application.SettingsRepository
 import app.catpause.application.monitoringStatus
+import app.catpause.domain.YOUTUBE
+import app.catpause.domain.YouTubeRule
+import app.catpause.domain.keywordKey
+import app.catpause.infrastructure.PlaybackListener
+import app.catpause.infrastructure.hasPlaybackAccess
 import app.catpause.infrastructure.GitHubUpdates
 import app.catpause.infrastructure.PausePreferences
 import app.catpause.infrastructure.defaultHomePackage
@@ -37,6 +42,7 @@ import java.text.Collator
 import java.util.Locale
 
 open class MainActivity : Activity() {
+    private var refreshPlayback: (() -> Unit)? = null
     private lateinit var preferences: SettingsRepository
     private lateinit var targetList: LinearLayout
     private lateinit var status: TextView
@@ -99,6 +105,7 @@ open class MainActivity : Activity() {
         super.onResume()
         refresh()
         updateCard.onResume()
+        refreshPlayback?.invoke()
     }
 
     override fun onPause() {
@@ -302,16 +309,22 @@ open class MainActivity : Activity() {
             }
             requestFocus()
         }
+        val editor = if (app == YOUTUBE) {
+            bindYouTubeRule(content as LinearLayout)
+            ScrollView(this).apply { addView(content) }
+        } else content
         val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.app_limit_title, label))
-            .setView(content)
+            .setView(editor)
             .apply {
                 if (savedLimit != null) setNeutralButton(R.string.delete, null)
             }
             .setPositiveButton(R.string.save, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
+        dialog.setOnDismissListener { refreshPlayback = null }
         content.findViewById<Button>(R.id.debug_limit).setOnClickListener {
+            if (app == YOUTUBE && !saveYouTubeRule(content)) return@setOnClickListener
             preferences.setLimit(app, SettingsRepository.DEBUG_LIMIT_SECONDS)
             refresh()
             dialog.dismiss()
@@ -331,11 +344,62 @@ open class MainActivity : Activity() {
                     field.error = getString(R.string.invalid_minutes)
                     return@setOnClickListener
                 }
+                if (app == YOUTUBE && !saveYouTubeRule(content)) return@setOnClickListener
                 preferences.setLimit(app, minutes * 60)
                 refresh()
                 dialog.dismiss()
             }
         }
         dialog.show()
+    }
+
+    private fun bindYouTubeRule(content: LinearLayout) {
+        layoutInflater.inflate(R.layout.youtube_rule, content)
+        val rule = preferences.youtubeRule
+        val toggle = content.findViewById<Switch>(R.id.youtube_enabled)
+        val options = content.findViewById<View>(R.id.youtube_options)
+        val result = content.findViewById<TextView>(R.id.youtube_result)
+        content.findViewById<EditText>(R.id.youtube_words).setText(rule.words.joinToString("\n"))
+        content.findViewById<Button>(R.id.youtube_access).setOnClickListener {
+            openSettings(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        refreshPlayback = {
+            options.visibility = if (toggle.isChecked) View.VISIBLE else View.GONE
+            if (toggle.isChecked) {
+                val sample = PlaybackListener.lastSample
+                val missing = getString(R.string.youtube_missing)
+                result.text = when {
+                    !hasPlaybackAccess() -> getString(R.string.youtube_permission)
+                    sample == null -> getString(R.string.youtube_empty)
+                    else -> getString(
+                        R.string.youtube_result,
+                        getString(when {
+                            !sample.playing -> R.string.youtube_paused
+                            sample.excludedBy(rule) -> R.string.youtube_excluded
+                            else -> R.string.youtube_counted
+                        }),
+                        sample.sessionTitle ?: missing,
+                        sample.notificationTitle ?: missing
+                    )
+                }
+            }
+        }
+        toggle.isChecked = rule.enabled
+        toggle.setOnCheckedChangeListener { _, _ -> refreshPlayback?.invoke() }
+        refreshPlayback?.invoke()
+    }
+
+    private fun saveYouTubeRule(content: View): Boolean {
+        val enabled = content.findViewById<Switch>(R.id.youtube_enabled).isChecked
+        val field = content.findViewById<EditText>(R.id.youtube_words)
+        val words = field.text.lines().map { it.trim() }.filter { keywordKey(it).isNotEmpty() }
+        val unique = words.distinctBy(::keywordKey)
+        if (enabled && (unique.isEmpty() || unique.size != words.size)) {
+            field.requestFocus()
+            field.error = getString(if (unique.isEmpty()) R.string.youtube_required else R.string.youtube_duplicate)
+            return false
+        }
+        preferences.youtubeRule = YouTubeRule(enabled, unique)
+        return true
     }
 }

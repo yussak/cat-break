@@ -21,6 +21,9 @@ import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import app.catpause.application.MonitorUseCase
+import app.catpause.domain.YOUTUBE
+import app.catpause.infrastructure.PlaybackListener
+import app.catpause.infrastructure.readYouTubePlayback
 import app.catpause.infrastructure.PausePreferences
 import app.catpause.infrastructure.UsageEventReader
 import app.catpause.presentation.CatOverlayController
@@ -35,6 +38,10 @@ class UsageMonitorService : Service() {
     private var running = false
 
     private val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == PausePreferences.YOUTUBE_ENABLED || key == PausePreferences.YOUTUBE_WORDS) {
+            PlaybackListener.lastSample = null
+            return@OnSharedPreferenceChangeListener
+        }
         if (key == PausePreferences.FOCUS_MODE) {
             overlay.focusMode = preferences.focusMode
             return@OnSharedPreferenceChangeListener
@@ -87,6 +94,7 @@ class UsageMonitorService : Service() {
     }
 
     override fun onDestroy() {
+        PlaybackListener.lastSample = null
         running = false
         restartPolling()
         unregisterReceiver(screenState)
@@ -103,6 +111,7 @@ class UsageMonitorService : Service() {
     }
 
     private fun resetForLock() {
+        PlaybackListener.lastSample = null
         // Don't restore an activity from before the screen was locked.
         reader.restart(since = System.currentTimeMillis())
         monitor.reset()
@@ -126,9 +135,18 @@ class UsageMonitorService : Service() {
             val now = SystemClock.elapsedRealtime()
             val observedAt = reader.read(System.currentTimeMillis(), now, monitor::onEvent)
             // Don't block another app while the foreground is unknown.
-            if (observedAt == null) overlay.hide() else monitor.tick(observedAt, now)
+            if (observedAt == null) overlay.hide() else monitor.tick(observedAt, now, excludedByTitle())
         }
         handler.postDelayed(poll, POLL_MILLIS)
+    }
+
+    private fun excludedByTitle(): Boolean {
+        if (monitor.activeApp != YOUTUBE) return false
+        val rule = preferences.youtubeRule
+        if (!rule.enabled) return false
+        val sample = runCatching { readYouTubePlayback() }.getOrNull()
+        PlaybackListener.lastSample = sample
+        return sample?.excludedBy(rule) == true
     }
 
     private fun monitoringNotification(): Notification {

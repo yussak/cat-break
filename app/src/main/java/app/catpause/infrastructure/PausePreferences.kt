@@ -1,6 +1,8 @@
 package app.catpause.infrastructure
 
 import android.content.Context
+import app.catpause.domain.YOUTUBE
+import app.catpause.domain.YouTubeRule
 import app.catpause.application.SettingsRepository
 import app.catpause.application.SettingsRepository.Companion.DEBUG_LIMIT_SECONDS
 import app.catpause.application.SettingsRepository.Companion.DEFAULT_LIMIT_SECONDS
@@ -50,6 +52,7 @@ internal class PausePreferences(context: Context) : SettingsRepository {
     }
 
     override fun removeTarget(packageName: String) {
+        if (packageName == YOUTUBE) youtubeRule = YouTubeRule()
         storage.edit()
             .remove(LIMIT_PREFIX + packageName)
             .remove(ENABLED_PREFIX + packageName)
@@ -71,7 +74,21 @@ internal class PausePreferences(context: Context) : SettingsRepository {
         get() = storage.getBoolean(FOCUS_MODE, false)
         set(value) = storage.edit().putBoolean(FOCUS_MODE, value).apply()
 
+    override var youtubeRule: YouTubeRule
+        get() = YouTubeRule(
+            storage.getBoolean(YOUTUBE_ENABLED, false),
+            storage.getString(YOUTUBE_WORDS, null).orEmpty().lines().filter(String::isNotBlank)
+        )
+        set(value) {
+            storage.edit()
+                .putBoolean(YOUTUBE_ENABLED, value.enabled)
+                .putString(YOUTUBE_WORDS, value.words.joinToString("\n"))
+                .apply()
+        }
+
     companion object {
+        const val YOUTUBE_ENABLED = "youtube_enabled"
+        const val YOUTUBE_WORDS = "youtube_words"
         const val FOCUS_MODE = "focus_mode"
         private const val ENABLED_PREFIX = "app_enabled:"
         private const val LIMIT_PREFIX = "app_limit:"

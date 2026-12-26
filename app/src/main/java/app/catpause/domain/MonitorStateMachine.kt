@@ -23,6 +23,7 @@ internal class MonitorStateMachine {
 
     private var visit: Visit = Visit.Idle
     private val sessions = mutableMapOf<String, UsageSession>()
+    val activeApp get() = (visit as? Visit.Active)?.app
     private val target: String?
         get() = when (val current = visit) {
             Visit.Idle -> null
@@ -85,7 +86,9 @@ internal class MonitorStateMachine {
 
     // Usage events arrive late. Measure usage at the observation time, but give the
     // user the full break starting when the overlay is actually requested.
-    fun tick(observedAt: Long, now: Long, limits: Map<String, Int>): BreakDisplay {
+    fun tick(
+        observedAt: Long, now: Long, limits: Map<String, Int>, excluded: Boolean = false
+    ): BreakDisplay {
         confirmSwitch(observedAt)
         val session = sessions[target] ?: return BreakDisplay.Hidden
         val remaining = session.breakRemaining(now)
@@ -95,6 +98,10 @@ internal class MonitorStateMachine {
                 observedAt - current.since < GRACE_MILLIS
             ) BreakDisplay.Unchanged else BreakDisplay.Hidden
             is Visit.Active -> {
+                if (excluded) {
+                    session.pause(observedAt)
+                    return if (remaining > 0) BreakDisplay.Visible(remaining) else BreakDisplay.Hidden
+                }
                 // After dismissal, start fresh even if Android never reports Home.
                 session.enter(now)
                 val limit = limits[current.app] ?: return BreakDisplay.Hidden
