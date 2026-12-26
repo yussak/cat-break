@@ -32,13 +32,6 @@
             android:inputType="textMultiLine|textNoSuggestions"
             android:minLines="2" />
 
-        <TextView
-            android:id="@+id/youtube_result"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="8dp"
-            android:textIsSelectable="true" />
-
         <Button
             android:id="@+id/youtube_access"
             style="?android:attr/borderlessButtonStyle"

@@ -59,14 +59,12 @@ class PlaybackListener : NotificationListenerService() {
     private fun clear() {
         if (connected === this) {
             connected = null
-            lastSample = null
         }
     }
 
     companion object {
         internal var connected: PlaybackListener? = null
             private set
-        internal var lastSample: YouTubePlayback? = null
     }
 }
 

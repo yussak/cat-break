@@ -22,7 +22,6 @@ import android.os.SystemClock
 import android.provider.Settings
 import app.catpause.application.MonitorUseCase
 import app.catpause.domain.YOUTUBE
-import app.catpause.infrastructure.PlaybackListener
 import app.catpause.infrastructure.readYouTubePlayback
 import app.catpause.infrastructure.PausePreferences
 import app.catpause.infrastructure.UsageEventReader
@@ -39,7 +38,6 @@ class UsageMonitorService : Service() {
 
     private val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == PausePreferences.YOUTUBE_ENABLED || key == PausePreferences.YOUTUBE_WORDS) {
-            PlaybackListener.lastSample = null
             return@OnSharedPreferenceChangeListener
         }
         if (key == PausePreferences.FOCUS_MODE) {
@@ -94,7 +92,6 @@ class UsageMonitorService : Service() {
     }
 
     override fun onDestroy() {
-        PlaybackListener.lastSample = null
         running = false
         restartPolling()
         unregisterReceiver(screenState)
@@ -111,7 +108,6 @@ class UsageMonitorService : Service() {
     }
 
     private fun resetForLock() {
-        PlaybackListener.lastSample = null
         // Don't restore an activity from before the screen was locked.
         reader.restart(since = System.currentTimeMillis())
         monitor.reset()
@@ -145,7 +141,6 @@ class UsageMonitorService : Service() {
         val rule = preferences.youtubeRule
         if (!rule.enabled) return false
         val sample = runCatching { readYouTubePlayback() }.getOrNull()
-        PlaybackListener.lastSample = sample
         return sample?.excludedBy(rule) == true
     }
 

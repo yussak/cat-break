@@ -871,6 +871,7 @@ class UsageMonitorServiceTest {
             val toggle = dialog.findViewById<android.widget.Switch>(R.id.youtube_enabled)
             assertFalse(toggle.isChecked)
             toggle.performClick()
+            assertEquals(View.VISIBLE, dialog.findViewById<Button>(R.id.youtube_access).visibility)
             val field = dialog.findViewById<EditText>(R.id.youtube_words)
             val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             field.setText("  ")
@@ -887,6 +888,15 @@ class UsageMonitorServiceTest {
         assertTrue(saved.enabled)
         assertEquals(listOf("Study With Me", "勉強配信"), saved.words)
         assertNull(service.readYouTubePlayback())
+        shadowOf(service.getSystemService(android.app.NotificationManager::class.java))
+            .setNotificationListenerAccessGranted(
+                ComponentName(service, app.catpause.infrastructure.PlaybackListener::class.java), true
+            )
+        withLimitDialog { dialog, _ ->
+            assertEquals(View.GONE, dialog.findViewById<Button>(R.id.youtube_access).visibility)
+            assertEquals(View.VISIBLE, dialog.findViewById<View>(R.id.youtube_options).visibility)
+            dialog.dismiss()
+        }
         preferences.removeTarget(youtube)
         assertFalse(preferences.youtubeRule.enabled)
         assertTrue(preferences.youtubeRule.words.isEmpty())

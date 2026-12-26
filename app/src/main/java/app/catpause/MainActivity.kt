@@ -32,7 +32,6 @@ import app.catpause.application.monitoringStatus
 import app.catpause.domain.YOUTUBE
 import app.catpause.domain.YouTubeRule
 import app.catpause.domain.keywordKey
-import app.catpause.infrastructure.PlaybackListener
 import app.catpause.infrastructure.hasPlaybackAccess
 import app.catpause.infrastructure.GitHubUpdates
 import app.catpause.infrastructure.PausePreferences
@@ -42,7 +41,7 @@ import java.text.Collator
 import java.util.Locale
 
 open class MainActivity : Activity() {
-    private var refreshPlayback: (() -> Unit)? = null
+    private var youtubeAccess: Button? = null
     private lateinit var preferences: SettingsRepository
     private lateinit var targetList: LinearLayout
     private lateinit var status: TextView
@@ -105,7 +104,7 @@ open class MainActivity : Activity() {
         super.onResume()
         refresh()
         updateCard.onResume()
-        refreshPlayback?.invoke()
+        refreshYoutubeAccess()
     }
 
     override fun onPause() {
@@ -322,7 +321,7 @@ open class MainActivity : Activity() {
             .setPositiveButton(R.string.save, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
-        dialog.setOnDismissListener { refreshPlayback = null }
+        dialog.setOnDismissListener { youtubeAccess = null }
         content.findViewById<Button>(R.id.debug_limit).setOnClickListener {
             if (app == YOUTUBE && !saveYouTubeRule(content)) return@setOnClickListener
             preferences.setLimit(app, SettingsRepository.DEBUG_LIMIT_SECONDS)
@@ -358,35 +357,20 @@ open class MainActivity : Activity() {
         val rule = preferences.youtubeRule
         val toggle = content.findViewById<Switch>(R.id.youtube_enabled)
         val options = content.findViewById<View>(R.id.youtube_options)
-        val result = content.findViewById<TextView>(R.id.youtube_result)
         content.findViewById<EditText>(R.id.youtube_words).setText(rule.words.joinToString("\n"))
-        content.findViewById<Button>(R.id.youtube_access).setOnClickListener {
-            openSettings(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        youtubeAccess = content.findViewById<Button>(R.id.youtube_access).apply {
+            setOnClickListener { openSettings(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         }
-        refreshPlayback = {
-            options.visibility = if (toggle.isChecked) View.VISIBLE else View.GONE
-            if (toggle.isChecked) {
-                val sample = PlaybackListener.lastSample
-                val missing = getString(R.string.youtube_missing)
-                result.text = when {
-                    !hasPlaybackAccess() -> getString(R.string.youtube_permission)
-                    sample == null -> getString(R.string.youtube_empty)
-                    else -> getString(
-                        R.string.youtube_result,
-                        getString(when {
-                            !sample.playing -> R.string.youtube_paused
-                            sample.excludedBy(rule) -> R.string.youtube_excluded
-                            else -> R.string.youtube_counted
-                        }),
-                        sample.sessionTitle ?: missing,
-                        sample.notificationTitle ?: missing
-                    )
-                }
-            }
+        toggle.setOnCheckedChangeListener { _, enabled ->
+            options.visibility = if (enabled) View.VISIBLE else View.GONE
+            if (enabled) refreshYoutubeAccess()
         }
+        options.visibility = View.GONE
         toggle.isChecked = rule.enabled
-        toggle.setOnCheckedChangeListener { _, _ -> refreshPlayback?.invoke() }
-        refreshPlayback?.invoke()
+    }
+
+    private fun refreshYoutubeAccess() {
+        youtubeAccess?.visibility = if (hasPlaybackAccess()) View.GONE else View.VISIBLE
     }
 
     private fun saveYouTubeRule(content: View): Boolean {
