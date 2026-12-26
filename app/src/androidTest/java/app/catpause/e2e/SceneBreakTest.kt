@@ -57,6 +57,7 @@ class SceneBreakTest {
     @JvmName("searchingForAnAddedAppShowsItsStatusAndKeepsTheLimit")
     fun `searching for an added app shows its status and preserves its limit`() {
         requireObject(By.res(APP, "target_button")).click()
+        requireObject(By.res(APP, "app_search")).text = "e2e target"
         val added = By.res(APP, "choice_status").text("追加済み")
         requireObject(added).click()
         device.waitForIdle()
