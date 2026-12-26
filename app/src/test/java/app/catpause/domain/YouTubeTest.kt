@@ -14,14 +14,6 @@ class YouTubeTest {
         assertFalse(rule.copy(enabled = false).matches("勉強配信"))
     }
 
-    @Test fun preferSessionAndRequirePlayback() {
-        val sample = YouTubePlayback(true, "Vlog", "勉強配信")
-        assertFalse(sample.excludedBy(rule))
-        assertTrue(sample.copy(sessionTitle = " ").excludedBy(rule))
-        assertFalse(sample.copy(playing = false, sessionTitle = null).excludedBy(rule))
-        assertFalse(YouTubePlayback(true, null, null).excludedBy(rule))
-    }
-
     @Test fun preserveElapsedAndNeverCancelAnActiveBreak() {
         val state = MonitorStateMachine()
         val limits = mapOf(YOUTUBE to 5)

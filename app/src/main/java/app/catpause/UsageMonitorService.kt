@@ -22,7 +22,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import app.catpause.application.MonitorUseCase
 import app.catpause.domain.YOUTUBE
-import app.catpause.infrastructure.readYouTubePlayback
+import app.catpause.infrastructure.playingYouTubeTitle
 import app.catpause.infrastructure.PausePreferences
 import app.catpause.infrastructure.UsageEventReader
 import app.catpause.presentation.CatOverlayController
@@ -140,8 +140,8 @@ class UsageMonitorService : Service() {
         if (monitor.activeApp != YOUTUBE) return false
         val rule = preferences.youtubeRule
         if (!rule.enabled) return false
-        val sample = runCatching { readYouTubePlayback() }.getOrNull()
-        return sample?.excludedBy(rule) == true
+        val title = runCatching { playingYouTubeTitle() }.getOrNull()
+        return rule.matches(title)
     }
 
     private fun monitoringNotification(): Notification {

@@ -8,6 +8,10 @@ import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ResolveInfo
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
 import android.os.Looper
 import android.os.PowerManager
 import android.os.Process
@@ -27,7 +31,7 @@ import app.catpause.UsageMonitorService
 import app.catpause.application.AppRelease
 import app.catpause.application.AppUpdateSource
 import app.catpause.infrastructure.PausePreferences
-import app.catpause.infrastructure.readYouTubePlayback
+import app.catpause.infrastructure.playingYouTubeTitle
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -887,7 +891,7 @@ class UsageMonitorServiceTest {
         val saved = PausePreferences(service).youtubeRule
         assertTrue(saved.enabled)
         assertEquals(listOf("Study With Me", "勉強配信"), saved.words)
-        assertNull(service.readYouTubePlayback())
+        assertNull(service.playingYouTubeTitle())
         shadowOf(service.getSystemService(android.app.NotificationManager::class.java))
             .setNotificationListenerAccessGranted(
                 ComponentName(service, app.catpause.infrastructure.PlaybackListener::class.java), true
@@ -900,6 +904,33 @@ class UsageMonitorServiceTest {
         preferences.removeTarget(youtube)
         assertFalse(preferences.youtubeRule.enabled)
         assertTrue(preferences.youtubeRule.words.isEmpty())
+    }
+
+    @Test
+    fun `only active YouTube playback provides a title`() {
+        shadowOf(service.getSystemService(android.app.NotificationManager::class.java))
+            .setNotificationListenerAccessGranted(
+                ComponentName(service, app.catpause.infrastructure.PlaybackListener::class.java), true
+            )
+        val session = MediaSession(service, "test")
+        try {
+            val controller = session.controller
+            val media = shadowOf(controller)
+            shadowOf(service.getSystemService(MediaSessionManager::class.java)).addController(controller)
+            media.setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
+            media.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Study").build())
+            assertNull(service.playingYouTubeTitle())
+            media.setPackageName(app.catpause.domain.YOUTUBE)
+            assertEquals("Study", service.playingYouTubeTitle())
+            media.setMetadata(MediaMetadata.Builder().build())
+            assertNull(service.playingYouTubeTitle())
+            media.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, "Live").build())
+            assertEquals("Live", service.playingYouTubeTitle())
+            media.setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PAUSED, 0, 0f).build())
+            assertNull(service.playingYouTubeTitle())
+        } finally {
+            session.release()
+        }
     }
 
     private fun withLimitDialog(check: (AlertDialog, EditText) -> Unit) {

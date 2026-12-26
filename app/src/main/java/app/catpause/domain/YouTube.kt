@@ -16,13 +16,3 @@ internal data class YouTubeRule(val enabled: Boolean = false, val words: List<St
         return keys.any { it in normalized }
     }
 }
-
-internal data class YouTubePlayback(
-    val playing: Boolean,
-    val sessionTitle: String?,
-    val notificationTitle: String?
-) {
-    val title get() = sessionTitle?.takeUnless(String::isBlank) ?: notificationTitle
-
-    fun excludedBy(rule: YouTubeRule) = playing && rule.matches(title)
-}
