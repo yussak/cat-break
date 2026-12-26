@@ -63,10 +63,10 @@ AndroidのMediaSessionから再生中の動画タイトルと再生状態を取�
 
 | 猫 | 演奏 | ゲーム | 読書 |
 | :--- | :---: | :---: | :---: |
-| キジトラ | <img src="docs/overlay-tabby.gif" width="200" alt="アコースティックギターを弾くキジトラ"> | <img src="app/src/main/res/drawable-nodpi/break_game_tabby.webp" width="200" alt="ゲームをするキジトラ"> | <img src="app/src/main/res/drawable-nodpi/break_reading_tabby.webp" width="200" alt="読書をするキジトラ"> |
-| 三毛猫 | <img src="docs/overlay-calico.gif" width="200" alt="フルアコを弾く三毛猫"> | <img src="app/src/main/res/drawable-nodpi/break_game_calico.webp" width="200" alt="ゲームをする三毛猫"> | <img src="app/src/main/res/drawable-nodpi/break_reading_calico.webp" width="200" alt="読書をする三毛猫"> |
-| 白黒猫 | <img src="docs/overlay-tuxedo.gif" width="200" alt="ピアノを弾く白黒猫"> | <img src="app/src/main/res/drawable-nodpi/break_game_tuxedo.webp" width="200" alt="ゲームをする白黒猫"> | <img src="app/src/main/res/drawable-nodpi/break_reading_tuxedo.webp" width="200" alt="読書をする白黒猫"> |
-| サビ猫 | <img src="docs/overlay-tortoiseshell.gif" width="200" alt="エレキギターを弾くサビ猫"> | <img src="app/src/main/res/drawable-nodpi/break_game_tortoiseshell.webp" width="200" alt="ゲームをするサビ猫"> | <img src="app/src/main/res/drawable-nodpi/break_reading_tortoiseshell.webp" width="200" alt="読書をするサビ猫"> |
+| キジトラ | <img src="docs/overlay-tabby.gif" width="200" alt="アコースティックギターを弾くキジトラ"> | <img src="docs/overlay-game-tabby.gif" width="200" alt="ゲームをするキジトラ"> | <img src="docs/overlay-reading-tabby.gif" width="200" alt="読書をするキジトラ"> |
+| 三毛猫 | <img src="docs/overlay-calico.gif" width="200" alt="フルアコを弾く三毛猫"> | <img src="docs/overlay-game-calico.gif" width="200" alt="ゲームをする三毛猫"> | <img src="docs/overlay-reading-calico.gif" width="200" alt="読書をする三毛猫"> |
+| 白黒猫 | <img src="docs/overlay-tuxedo.gif" width="200" alt="ピアノを弾く白黒猫"> | <img src="docs/overlay-game-tuxedo.gif" width="200" alt="ゲームをする白黒猫"> | <img src="docs/overlay-reading-tuxedo.gif" width="200" alt="読書をする白黒猫"> |
+| サビ猫 | <img src="docs/overlay-tortoiseshell.gif" width="200" alt="エレキギターを弾くサビ猫"> | <img src="docs/overlay-game-tortoiseshell.gif" width="200" alt="ゲームをするサビ猫"> | <img src="docs/overlay-reading-tortoiseshell.gif" width="200" alt="読書をするサビ猫"> |
 
 アプリの画面は、Android 16相当のテスト環境（Robolectric）で描画しています。休憩画面のGIFでは猫の種類と残り時間を固定し、長押し中の色の変化を再現しています。
 
