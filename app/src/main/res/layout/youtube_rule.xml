@@ -20,7 +20,6 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:labelFor="@+id/youtube_words"
             android:text="@string/youtube_help" />
 
         <EditText
