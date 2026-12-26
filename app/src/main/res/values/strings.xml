@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">cat break</string>
+    <string name="app_name">scene break</string>
     <string name="target_label">対象アプリ</string>
     <string name="add_app">アプリを追加</string>
     <string name="search_apps">アプリを検索</string>
@@ -25,8 +25,8 @@
     <string name="monitoring_active">監視中</string>
     <string name="monitoring_off">監視はオフです</string>
     <string name="monitoring_needs_target">対象アプリを選んでください</string>
-    <string name="monitoring_needs_usage">「使用状況へのアクセス」でcat breakを許可してください</string>
-    <string name="monitoring_needs_overlay">「他のアプリの上に表示」でcat breakを許可してください</string>
+    <string name="monitoring_needs_usage">「使用状況へのアクセス」でscene breakを許可してください</string>
+    <string name="monitoring_needs_overlay">「他のアプリの上に表示」でscene breakを許可してください</string>
     <string name="monitoring_start_failed">監視を開始できませんでした</string>
     <string name="open_usage_settings">使用状況へのアクセスを設定</string>
     <string name="open_overlay_settings">他のアプリの上に表示を設定</string>
@@ -45,7 +45,7 @@
     <string name="update_confirmation_needed">Androidで更新を確認してください</string>
     <string name="update_install">インストールへ進む</string>
     <string name="update_allow_installation">インストールを許可</string>
-    <string name="update_permission_needed">更新するには、cat breakからのインストールを許可してください</string>
+    <string name="update_permission_needed">更新するには、scene breakからのインストールを許可してください</string>
     <string name="update_install_failed">更新をインストールできませんでした</string>
     <string name="update_screen_unavailable">Androidの確認画面を開けませんでした</string>
 </resources>

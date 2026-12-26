@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-class CatBreakTest {
+class SceneBreakTest {
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val catButton = By.res(APP, "move_cat_button")
 
@@ -55,6 +55,7 @@ class CatBreakTest {
     @JvmName("searchingForAnAddedAppShowsItsStatusAndKeepsTheLimit")
     fun `searching for an added app shows its status and preserves its limit`() {
         requireObject(By.res(APP, "target_button")).click()
+        requireObject(By.res(APP, "app_search")).text = "e2e target"
         val added = By.res(APP, "choice_status").text("追加済み")
         requireObject(added).click()
         device.waitForIdle()
@@ -140,7 +141,7 @@ class CatBreakTest {
     private companion object {
         const val APP = "app.catpause"
         const val TARGET_PACKAGE = "app.catpause.e2e.target"
-        const val TARGET_LABEL = "Cat Break E2E Target"
+        const val TARGET_LABEL = "Scene Break E2E Target"
         const val UI_TIMEOUT = 8_000L
     }
 }

@@ -25,7 +25,7 @@ import app.catpause.R
 import app.catpause.application.BreakOverlay
 import app.catpause.domain.MonitorStateMachine
 
-internal class CatOverlayController(
+internal class BreakOverlayController(
     private val context: Context,
     focusMode: Boolean,
     var landscapeMode: Boolean
@@ -188,6 +188,6 @@ internal class CatOverlayController(
     }
 
     private companion object {
-        const val TAG = "CatOverlayController"
+        const val TAG = "BreakOverlayController"
     }
 }

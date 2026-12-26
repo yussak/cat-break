@@ -25,11 +25,11 @@ import app.catpause.domain.YOUTUBE
 import app.catpause.infrastructure.playingYouTubeTitle
 import app.catpause.infrastructure.PausePreferences
 import app.catpause.infrastructure.UsageEventReader
-import app.catpause.presentation.CatOverlayController
+import app.catpause.presentation.BreakOverlayController
 
 class UsageMonitorService : Service() {
     private val handler = Handler(Looper.getMainLooper())
-    private val overlay by lazy { CatOverlayController(this, preferences.focusMode, preferences.landscapeMode) }
+    private val overlay by lazy { BreakOverlayController(this, preferences.focusMode, preferences.landscapeMode) }
     private val monitor by lazy { MonitorUseCase(overlay) }
     private lateinit var reader: UsageEventReader
     private val poll = Runnable { pollForegroundApp() }
