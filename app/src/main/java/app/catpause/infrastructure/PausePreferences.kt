@@ -71,7 +71,7 @@ internal class PausePreferences(context: Context) : SettingsRepository {
         set(value) = storage.edit().putBoolean("enabled", value).apply()
 
     override var landscapeMode: Boolean
-        get() = storage.getBoolean(LANDSCAPE_MODE, false)
+        get() = storage.getBoolean(LANDSCAPE_MODE, true)
         set(value) = storage.edit().putBoolean(LANDSCAPE_MODE, value).apply()
 
     override var focusMode: Boolean
