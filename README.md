@@ -73,10 +73,10 @@ AndroidのMediaSessionから再生中の動画タイトルと再生状態を取�
 
 | 猫 | ゲーム | 読書 |
 | :--- | :---: | :---: |
-| キジトラ | <img src="app/src/main/res/drawable-nodpi/break_game_tabby.webp" width="200" alt="キジトラのポテチをつまみながらプレイ"><br>ポテチをつまみながらプレイ | <img src="app/src/main/res/drawable-nodpi/break_reading_tabby.webp" width="200" alt="キジトラの新聞を下げてこちらをじろり"><br>新聞を下げてこちらをじろり |
-| 三毛猫 | <img src="app/src/main/res/drawable-nodpi/break_game_calico.webp" width="200" alt="三毛猫の携帯ゲーム機でステージクリア"><br>携帯ゲーム機でステージクリア | <img src="app/src/main/res/drawable-nodpi/break_reading_calico.webp" width="200" alt="三毛猫の丸眼鏡をかけて紅茶と小説"><br>丸眼鏡をかけて紅茶と小説 |
-| 白黒猫 | <img src="app/src/main/res/drawable-nodpi/break_game_tuxedo.webp" width="200" alt="白黒猫の寝落ちしてゲームオーバー"><br>寝落ちしてゲームオーバー | <img src="app/src/main/res/drawable-nodpi/break_reading_tuxedo.webp" width="200" alt="白黒猫の眠って顔に漫画が落ちる"><br>眠って顔に漫画が落ちる |
-| サビ猫 | <img src="app/src/main/res/drawable-nodpi/break_game_tortoiseshell.webp" width="200" alt="サビ猫の体ごと傾けてボタンを連打"><br>体ごと傾けてボタンを連打 | <img src="app/src/main/res/drawable-nodpi/break_reading_tortoiseshell.webp" width="200" alt="サビ猫の漫画の決めポーズをまねる"><br>漫画の決めポーズをまねる |
+| キジトラ | <img src="app/src/main/res/drawable-nodpi/break_game_tabby.webp" width="200" alt="キジトラのポテチをつまみながらプレイ"> | <img src="app/src/main/res/drawable-nodpi/break_reading_tabby.webp" width="200" alt="キジトラの新聞を下げてこちらをじろり"> |
+| 三毛猫 | <img src="app/src/main/res/drawable-nodpi/break_game_calico.webp" width="200" alt="三毛猫の携帯ゲーム機でステージクリア"> | <img src="app/src/main/res/drawable-nodpi/break_reading_calico.webp" width="200" alt="三毛猫の丸眼鏡をかけて紅茶と小説"> |
+| 白黒猫 | <img src="app/src/main/res/drawable-nodpi/break_game_tuxedo.webp" width="200" alt="白黒猫の寝落ちしてゲームオーバー"> | <img src="app/src/main/res/drawable-nodpi/break_reading_tuxedo.webp" width="200" alt="白黒猫の眠って顔に漫画が落ちる"> |
+| サビ猫 | <img src="app/src/main/res/drawable-nodpi/break_game_tortoiseshell.webp" width="200" alt="サビ猫の体ごと傾けてボタンを連打"> | <img src="app/src/main/res/drawable-nodpi/break_reading_tortoiseshell.webp" width="200" alt="サビ猫の漫画の決めポーズをまねる"> |
 
 アプリの画面は、Android 16相当のテスト環境（Robolectric）で描画しています。休憩画面のGIFでは猫の種類と残り時間を固定し、長押し中の色の変化を再現しています。
 
