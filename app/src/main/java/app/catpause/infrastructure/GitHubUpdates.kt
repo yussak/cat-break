@@ -24,7 +24,7 @@ internal class GitHubUpdates(private val context: Context) : AppUpdateSource {
     override fun latest(): AppRelease? {
         val installed = installedPackage()
         directory.listFiles()?.forEach { file ->
-            val code = file.name.removePrefix("cat-break-").removeSuffix(".apk").toLongOrNull()
+            val code = file.name.removePrefix("cat-break-").removePrefix("scene-break-").removeSuffix(".apk").toLongOrNull()
             if (code != null && code <= installed.longVersionCode) file.delete()
         }
         val body = fetch(API_URL, "application/vnd.github+json") { input ->
@@ -38,7 +38,7 @@ internal class GitHubUpdates(private val context: Context) : AppUpdateSource {
         if (!directory.mkdirs() && !directory.isDirectory) {
             throw IOException("Could not create the update directory")
         }
-        val destination = File(directory, "cat-break-${release.versionCode}.apk")
+        val destination = File(directory, "scene-break-${release.versionCode}.apk")
         if (destination.isFile && runCatching { verify(destination, release) }.isSuccess) {
             return destination
         }
@@ -91,7 +91,7 @@ internal class GitHubUpdates(private val context: Context) : AppUpdateSource {
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 10_000
             connection.readTimeout = 15_000
-            connection.setRequestProperty("User-Agent", "cat-break-android")
+            connection.setRequestProperty("User-Agent", "scene-break-android")
             connection.setRequestProperty("Accept", accept)
             try {
                 val status = connection.responseCode
@@ -109,7 +109,7 @@ internal class GitHubUpdates(private val context: Context) : AppUpdateSource {
 
     internal companion object {
         private const val REPOSITORY = "yussak/cat-break"
-        private const val APK_NAME = "cat-break.apk"
+        private const val APK_NAME = "scene-break.apk"
         private const val MAX_METADATA_BYTES = 512 * 1024L
         private const val MAX_APK_BYTES = 64 * 1024 * 1024L
         private val API_URL = URI("https://api.github.com/repos/$REPOSITORY/releases/latest")

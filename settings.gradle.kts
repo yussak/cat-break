@@ -17,5 +17,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "cat-break"
+rootProject.name = "scene-break"
 include(":app", ":e2e-target")

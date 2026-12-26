@@ -216,7 +216,7 @@ class UpdateCardTest {
         val controller = Robolectric.buildActivity(Activity::class.java).setup()
         val activity = controller.get()
         activity.setContentView(R.layout.settings)
-        val apk = File(activity.cacheDir, "cat-break-test.apk").apply { writeText("test APK") }
+        val apk = File(activity.cacheDir, "scene-break-test.apk").apply { writeText("test APK") }
         val source = TestUpdateSource(apk)
         val installer = UpdateInstaller(activity, MoreExecutors.directExecutor())
         val card = UpdateCard(activity, source, MoreExecutors.newDirectExecutorService(), installer)
@@ -256,6 +256,6 @@ class UpdateCardTest {
     }
 
     private companion object {
-        val RELEASE = AppRelease(16, "cat break 0.1.15", URI("https://github.com"), 8, "")
+        val RELEASE = AppRelease(16, "scene break 0.1.15", URI("https://github.com"), 8, "")
     }
 }

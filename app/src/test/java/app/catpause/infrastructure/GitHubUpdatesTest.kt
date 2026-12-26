@@ -25,7 +25,7 @@ class GitHubUpdatesTest {
     fun `finds the newer APK and its GitHub digest`() {
         val update = checkNotNull(GitHubUpdates.parseRelease(release(), 6))
         assertEquals(7L, update.versionCode)
-        assertEquals("cat break 0.1.6", update.title)
+        assertEquals("scene break 0.1.6", update.title)
         assertEquals(URL, update.apkUrl.toString())
         assertEquals(2048L, update.size)
         assertEquals(DIGEST, update.sha256)
@@ -60,13 +60,13 @@ class GitHubUpdatesTest {
 
     private fun release(url: String = URL, digest: String = "sha256:$DIGEST"): JSONObject {
         val asset = JSONObject()
-            .put("name", "cat-break.apk")
+            .put("name", "scene-break.apk")
             .put("size", 2048)
             .put("browser_download_url", url)
             .put("digest", digest)
         return JSONObject()
             .put("tag_name", "apk-7")
-            .put("name", "cat break 0.1.6")
+            .put("name", "scene break 0.1.6")
             .put("assets", JSONArray().put(asset))
     }
 
@@ -79,7 +79,7 @@ class GitHubUpdatesTest {
     }
 
     private companion object {
-        const val URL = "https://github.com/yussak/cat-break/releases/download/apk-7/cat-break.apk"
+        const val URL = "https://github.com/yussak/cat-break/releases/download/apk-7/scene-break.apk"
         val DIGEST = "a".repeat(64)
     }
 }

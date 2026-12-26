@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-class CatBreakTest {
+class SceneBreakTest {
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val catButton = By.res(APP, "move_cat_button")
 
@@ -140,7 +140,7 @@ class CatBreakTest {
     private companion object {
         const val APP = "app.catpause"
         const val TARGET_PACKAGE = "app.catpause.e2e.target"
-        const val TARGET_LABEL = "Cat Break E2E Target"
+        const val TARGET_LABEL = "Scene Break E2E Target"
         const val UI_TIMEOUT = 8_000L
     }
 }

@@ -19,7 +19,7 @@
             android:layout_width="96dp"
             android:layout_height="96dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/cat" />
+            android:src="@drawable/scene_break" />
 
         <TextView
             android:layout_width="match_parent"
