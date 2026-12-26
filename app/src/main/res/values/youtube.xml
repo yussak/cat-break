@@ -1,0 +1,15 @@
+<resources>
+    <string name="youtube_enable">タイトルによる除外</string>
+    <string name="youtube_help">除外ワードを1行に1つ入力してください。タイトルにどれかを含む動画の再生中は計測を止めます。</string>
+    <string name="youtube_examples">study with me\n勉強配信</string>
+    <string name="youtube_required">除外ワードを入力してください</string>
+    <string name="youtube_duplicate">重複するワードがあります</string>
+    <string name="youtube_access">通知へのアクセスを設定</string>
+    <string name="youtube_permission">再生情報の確認に通知へのアクセスが必要です。許可するまでは通常どおり計測します。</string>
+    <string name="youtube_empty">通知アクセス許可済み。再生情報は未取得です。保存後にYouTubeで動画を再生してから、ここで確認できます。</string>
+    <string name="youtube_result">前回の判定　%1$s\nMediaSession　%2$s\n再生通知　%3$s</string>
+    <string name="youtube_missing">取得できず</string>
+    <string name="youtube_excluded">除外</string>
+    <string name="youtube_counted">計測</string>
+    <string name="youtube_paused">計測（再生停止中）</string>
+</resources>

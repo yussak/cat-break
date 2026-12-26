@@ -26,7 +26,10 @@ internal class MonitorUseCase(private val overlay: BreakOverlay) {
 
     fun onEvent(event: MonitorEvent, time: Long) = render(state.accept(event, time, limits), time)
 
-    fun tick(observedAt: Long, now: Long) = render(state.tick(observedAt, now, limits), now)
+    val activeApp get() = state.activeApp
+
+    fun tick(observedAt: Long, now: Long, excluded: Boolean = false) =
+        render(state.tick(observedAt, now, limits, excluded), now)
 
     private fun render(display: BreakDisplay, now: Long) {
         when (display) {

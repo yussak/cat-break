@@ -1,6 +1,9 @@
 package app.catpause.application
 
+import app.catpause.domain.YouTubeRule
+
 internal interface SettingsRepository {
+    var youtubeRule: YouTubeRule
     var enabled: Boolean
     var focusMode: Boolean
     val appLimits: Map<String, Int>

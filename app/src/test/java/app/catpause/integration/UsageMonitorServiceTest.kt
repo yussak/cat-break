@@ -27,6 +27,7 @@ import app.catpause.UsageMonitorService
 import app.catpause.application.AppRelease
 import app.catpause.application.AppUpdateSource
 import app.catpause.infrastructure.PausePreferences
+import app.catpause.infrastructure.readYouTubePlayback
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -858,6 +859,37 @@ class UsageMonitorServiceTest {
         openWindow(OTHER_APP)
         advance(10_000)
         assertNull(shadowOf(service).nextStartedActivity)
+    }
+
+    @Test
+    fun `YouTube rules validate and persist without notification access`() {
+        val youtube = app.catpause.domain.YOUTUBE
+        preferences.removeTarget(TARGET_APP.packageName)
+        shadowOf(service.packageManager).addActivityIfNotPresent(ComponentName(youtube, "Watch"))
+        preferences.setLimit(youtube, 60)
+        withLimitDialog { dialog, _ ->
+            val toggle = dialog.findViewById<android.widget.Switch>(R.id.youtube_enabled)
+            assertFalse(toggle.isChecked)
+            toggle.performClick()
+            val field = dialog.findViewById<EditText>(R.id.youtube_words)
+            val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            field.setText("  ")
+            save.performClick()
+            assertTrue(dialog.isShowing)
+            field.setText("Study With Me\nＳＴＵＤＹwithme")
+            save.performClick()
+            assertTrue(dialog.isShowing)
+            field.setText("Study With Me\n勉強配信")
+            save.performClick()
+            assertFalse(dialog.isShowing)
+        }
+        val saved = PausePreferences(service).youtubeRule
+        assertTrue(saved.enabled)
+        assertEquals(listOf("Study With Me", "勉強配信"), saved.words)
+        assertNull(service.readYouTubePlayback())
+        preferences.removeTarget(youtube)
+        assertFalse(preferences.youtubeRule.enabled)
+        assertTrue(preferences.youtubeRule.words.isEmpty())
     }
 
     private fun withLimitDialog(check: (AlertDialog, EditText) -> Unit) {
