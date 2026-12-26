@@ -106,7 +106,7 @@ jobs:
           certificate=$("$tools/apksigner" verify --print-certs "$apk" |
             awk -F': ' '/^Signer #1 certificate SHA-256 digest:/ { print $2 }')
           if [[ "$certificate" != "$EXPECTED_SIGNER" ]]; then
-            echo "::error::The release signer differs from the existing cat break APKs."
+            echo "::error::The release signer differs from the installed app."
             exit 1
           fi
           badging=$("$tools/aapt" dump badging "$apk")
@@ -114,7 +114,7 @@ jobs:
             echo "::error::Unexpected APK application ID or version."
             exit 1
           fi
-          cp "$apk" "$RUNNER_TEMP/cat-break.apk"
+          cp "$apk" "$RUNNER_TEMP/scene-break.apk"
 
       - name: Publish the APK on GitHub Releases
         if: steps.version.outputs.publish == 'true'
@@ -124,15 +124,18 @@ jobs:
           VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/cat-break.apk"
-          notes="$RUNNER_TEMP/cat-break-release-notes.md"
-          printf 'Android用APKです。端末で開き「更新」をタップします。\n\nコミット `%s`\n' "$GITHUB_SHA" > "$notes"
+          apk="$RUNNER_TEMP/scene-break.apk"
+          # Earlier versions require the exact legacy asset name and URL.
+          legacy="$RUNNER_TEMP/cat-break.apk"
+          cp "$apk" "$legacy"
+          notes="$RUNNER_TEMP/scene-break-release-notes.md"
+          printf 'scene-break.apk を端末で開き、インストールまたは更新してください。旧版の更新用に同じファイルを cat-break.apk としても配布しています。\n\nコミット `%s`\n' "$GITHUB_SHA" > "$notes"
 
           existing=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null || true)
           if [[ "$existing" == true ]]; then
-            gh release upload "$RELEASE_TAG" "$apk" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$RELEASE_TAG" "$apk" "$legacy" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
           elif [[ "$existing" != false ]]; then
-            gh release create "$RELEASE_TAG" "$apk" --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" --title "cat break $VERSION_NAME" --notes-file "$notes" --latest
+            gh release create "$RELEASE_TAG" "$apk" "$legacy" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "scene break $VERSION_NAME" --notes-file "$notes" --latest
           fi

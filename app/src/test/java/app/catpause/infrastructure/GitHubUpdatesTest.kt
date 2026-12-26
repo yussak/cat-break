@@ -32,6 +32,17 @@ class GitHubUpdatesTest {
     }
 
     @Test
+    fun `selects scene break even when the legacy APK is listed first`() {
+        val release = release()
+        val current = release.getJSONArray("assets").getJSONObject(0)
+        val legacy = JSONObject(current.toString())
+            .put("name", "cat-break.apk")
+            .put("browser_download_url", URL.replace("scene-break.apk", "cat-break.apk"))
+        release.put("assets", JSONArray().put(legacy).put(current))
+        assertEquals(URL, checkNotNull(GitHubUpdates.parseRelease(release, 6)).apkUrl.toString())
+    }
+
+    @Test
     fun `ignores releases at or below the installed version`() {
         assertNull(GitHubUpdates.parseRelease(release(), 7))
         assertNull(GitHubUpdates.parseRelease(release(), 8))
