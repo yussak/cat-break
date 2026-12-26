@@ -764,6 +764,31 @@ class UsageMonitorServiceTest {
     }
 
     @Test
+    fun `landscape mode keeps one photo during a break and can return to cats`() {
+        assertFalse(preferences.landscapeMode)
+        preferences.landscapeMode = true
+        assertTrue(PausePreferences(service).landscapeMode)
+        openWindow(TARGET_APP)
+        advance(60_000)
+        val view = overlays().single()
+        val photo = view.findViewById<ImageView>(R.id.break_landscape)
+        val stage = view.findViewById<View>(R.id.cat_stage)
+        val button = view.findViewById<Button>(R.id.move_cat_button)
+        assertEquals(View.GONE, stage.visibility)
+        assertEquals(View.VISIBLE, photo.visibility)
+        assertEquals(service.getString(R.string.end_break), button.text.toString())
+        val first = checkNotNull(photo.drawable)
+        advance(40_000)
+        assertSame(first, photo.drawable)
+        preferences.landscapeMode = false
+        advance(2_000)
+        assertSame(view, overlays().single())
+        assertEquals(View.VISIBLE, stage.visibility)
+        assertEquals(View.GONE, photo.visibility)
+        assertEquals(service.getString(R.string.move_cat), button.text.toString())
+    }
+
+    @Test
     fun `focus mode prevents dismissal while the countdown continues`() {
         preferences.focusMode = true
         openWindow(TARGET_APP)

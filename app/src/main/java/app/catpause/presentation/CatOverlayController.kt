@@ -25,7 +25,11 @@ import app.catpause.R
 import app.catpause.application.BreakOverlay
 import app.catpause.domain.MonitorStateMachine
 
-internal class CatOverlayController(private val context: Context, focusMode: Boolean) : BreakOverlay {
+internal class CatOverlayController(
+    private val context: Context,
+    focusMode: Boolean,
+    var landscapeMode: Boolean
+) : BreakOverlay {
     var focusMode = focusMode
         set(value) {
             field = value
@@ -36,6 +40,7 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
     private val windows by lazy { overlayContext.getSystemService(WindowManager::class.java) }
     private var overlay: View? = null
     private val scenes = CatScenes()
+    private val landscapes = LandscapeScenes()
 
     private fun createOverlayContext(): Context {
         if (Build.VERSION.SDK_INT < 30) return context
@@ -100,6 +105,37 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
     }
 
     private fun updateBreak(view: View, remainingMillis: Long, endsAt: Long) {
+        val photo = view.findViewById<ImageView>(R.id.break_landscape)
+        val countdown = view.findViewById<TextView>(R.id.break_countdown)
+        if (landscapeMode != (photo.visibility == View.VISIBLE)) {
+            val cat = view.findViewById<ImageView>(R.id.break_cat)
+            clearFade(view)
+            (cat.drawable as? Animatable)?.stop()
+            cat.setImageDrawable(null)
+            cat.tag = null
+            view.findViewById<View>(R.id.cat_stage).visibility = if (landscapeMode) View.GONE else View.VISIBLE
+            photo.visibility = if (landscapeMode) View.VISIBLE else View.GONE
+            photo.setImageDrawable(null)
+            photo.tag = null
+            countdown.setTextColor(context.getColor(if (landscapeMode) android.R.color.white else R.color.text))
+            view.findViewById<HoldButton>(R.id.move_cat_button).setText(
+                if (landscapeMode) R.string.end_break else R.string.move_cat
+            )
+        }
+        if (landscapeMode) {
+            if (photo.tag != endsAt) {
+                photo.setImageResource(landscapes.drawable(endsAt))
+                photo.tag = endsAt
+            }
+        } else {
+            updateCat(view, remainingMillis, endsAt)
+        }
+        val seconds = (remainingMillis + 999L) / 1_000L
+        countdown.text =
+            context.getString(R.string.break_countdown, seconds / 60L, seconds % 60L)
+    }
+
+    private fun updateCat(view: View, remainingMillis: Long, endsAt: Long) {
         val image = view.findViewById<ImageView>(R.id.break_cat)
         val motion = ValueAnimator.areAnimatorsEnabled()
         val elapsed = MonitorStateMachine.BREAK_MILLIS - remainingMillis
@@ -123,9 +159,6 @@ internal class CatOverlayController(private val context: Context, focusMode: Boo
                 }.start()
             }
         }
-        val seconds = (remainingMillis + 999L) / 1_000L
-        view.findViewById<TextView>(R.id.break_countdown).text =
-            context.getString(R.string.break_countdown, seconds / 60L, seconds % 60L)
     }
 
     private fun clearFade(view: View) {
