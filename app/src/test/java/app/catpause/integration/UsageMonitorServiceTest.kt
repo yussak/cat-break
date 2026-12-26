@@ -773,6 +773,8 @@ class UsageMonitorServiceTest {
         val view = overlays().single()
         val photo = view.findViewById<ImageView>(R.id.break_landscape)
         val stage = view.findViewById<View>(R.id.cat_stage)
+        val timer = view.findViewById<TextView>(R.id.break_countdown)
+        assertTrue(timer.shadowRadius > 0f)
         val button = view.findViewById<Button>(R.id.move_cat_button)
         assertEquals(View.GONE, stage.visibility)
         assertEquals(View.VISIBLE, photo.visibility)
@@ -784,6 +786,7 @@ class UsageMonitorServiceTest {
         advance(2_000)
         assertSame(view, overlays().single())
         assertEquals(View.VISIBLE, stage.visibility)
+        assertEquals(0f, timer.shadowRadius, 0f)
         assertEquals(View.GONE, photo.visibility)
         assertEquals(service.getString(R.string.move_cat), button.text.toString())
     }

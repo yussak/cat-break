@@ -118,6 +118,12 @@ internal class CatOverlayController(
             photo.setImageDrawable(null)
             photo.tag = null
             countdown.setTextColor(context.getColor(if (landscapeMode) android.R.color.white else R.color.text))
+            if (landscapeMode) {
+                val dp = countdown.resources.displayMetrics.density
+                countdown.setShadowLayer(3f * dp, 0f, dp, 0x99000000.toInt())
+            } else {
+                countdown.setShadowLayer(0f, 0f, 0f, 0)
+            }
             view.findViewById<HoldButton>(R.id.move_cat_button).setText(
                 if (landscapeMode) R.string.end_break else R.string.move_cat
             )

@@ -10,7 +10,7 @@
         android:id="@+id/break_landscape"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:foreground="#66000000"
+        android:foreground="#1A000000"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop"
         android:visibility="gone" />
