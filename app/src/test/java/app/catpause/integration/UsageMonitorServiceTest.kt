@@ -24,6 +24,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ListView
+import android.widget.Switch
 import android.widget.TextView
 import app.catpause.MainActivity
 import app.catpause.R
@@ -135,6 +136,7 @@ class UsageMonitorServiceTest {
 
     @Test
     fun `a brief pause in the target app keeps the cat visible`() {
+        preferences.landscapeMode = false
         preferences.setLimit(TARGET_APP.packageName, 10)
         openWindow(TARGET_APP)
         assertCatAfter(10_000)
@@ -764,10 +766,23 @@ class UsageMonitorServiceTest {
     }
 
     @Test
+    fun `cat switch defaults off and remembers the choice across settings visits`() {
+        for (expected in listOf(false, true)) {
+            val settings = Robolectric.buildActivity(OfflineSettingsActivity::class.java).setup()
+            try {
+                val cats = settings.get().findViewById<Switch>(R.id.cat_mode_switch)
+                assertEquals(expected, cats.isChecked)
+                cats.performClick()
+                assertEquals(expected, PausePreferences(service).landscapeMode)
+            } finally {
+                settings.pause().stop().destroy()
+            }
+        }
+    }
+
+    @Test
     fun `landscape mode keeps one photo during a break and can return to cats`() {
-        assertFalse(preferences.landscapeMode)
-        preferences.landscapeMode = true
-        assertTrue(PausePreferences(service).landscapeMode)
+        assertTrue(preferences.landscapeMode)
         openWindow(TARGET_APP)
         advance(60_000)
         val view = overlays().single()
@@ -799,6 +814,7 @@ class UsageMonitorServiceTest {
 
     @Test
     fun `focus mode prevents dismissal while the countdown continues`() {
+        preferences.landscapeMode = false
         preferences.focusMode = true
         openWindow(TARGET_APP)
         advance(60_000)
@@ -827,6 +843,7 @@ class UsageMonitorServiceTest {
 
     @Test
     fun `releasing the button before ten seconds keeps the cat in place`() {
+        preferences.landscapeMode = false
         openWindow(TARGET_APP)
         advance(60_000)
 

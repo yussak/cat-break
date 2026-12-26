@@ -19,7 +19,7 @@
     <string name="remove_target_message">「%1$s」を対象アプリの一覧から削除しますか？設定した上限時間も削除されます。</string>
     <string name="save">保存</string>
     <string name="focus_mode">集中モード</string>
-    <string name="landscape_mode">休憩中に風景写真を表示</string>
+    <string name="cat_mode">休憩中に猫を表示</string>
     <string name="end_break">休憩を終了</string>
     <string name="monitoring">監視</string>
     <string name="monitoring_active">監視中</string>
