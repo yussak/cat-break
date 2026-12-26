@@ -23,6 +23,8 @@ class SceneBreakTest {
         device.executeShellCommand("cmd appops set $APP GET_USAGE_STATS allow")
         device.executeShellCommand("cmd appops set $APP SYSTEM_ALERT_WINDOW allow")
         device.executeShellCommand("am start -W -n $APP/.MainActivity")
+        requireObject(By.text("scene break"))
+        device.executeShellCommand("screencap -p /data/local/tmp/settings.png")
         val addApp = By.res(APP, "target_button")
         requireObject(addApp)
         val target = By.desc("${TARGET_LABEL}を監視する")
@@ -84,6 +86,7 @@ class SceneBreakTest {
         requireObject(catButton, 7_000)
         val countdown = By.res(APP, "break_countdown")
         val initialTime = requireObject(countdown).text
+        device.executeShellCommand("screencap -p /data/local/tmp/landscape.png")
         assertTrue(initialTime.matches(Regex("あと [0-5]:[0-5][0-9]")))
 
         holdCat(9_000)
