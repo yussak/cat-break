@@ -33,8 +33,13 @@ internal class CatOverlayController(
     var focusMode = focusMode
         set(value) {
             field = value
-            overlay?.findViewById<HoldButton>(R.id.move_cat_button)?.isEnabled = !value
+            overlay?.findViewById<HoldButton>(R.id.move_cat_button)?.applyFocusMode(value)
         }
+
+    private fun HoldButton.applyFocusMode(enabled: Boolean) {
+        isEnabled = !enabled // Disabling also cancels a hold already in progress.
+        visibility = if (enabled) View.GONE else View.VISIBLE
+    }
 
     private val overlayContext by lazy { createOverlayContext() }
     private val windows by lazy { overlayContext.getSystemService(WindowManager::class.java) }
@@ -61,7 +66,7 @@ internal class CatOverlayController(
         val view = LayoutInflater.from(theme).inflate(R.layout.pause_overlay, null)
         view.accessibilityPaneTitle = context.getString(R.string.app_name)
         val button = view.findViewById<HoldButton>(R.id.move_cat_button)
-        button.isEnabled = !focusMode
+        button.applyFocusMode(focusMode)
         button.onConfirmed = {
             onConfirmed()
             try {
