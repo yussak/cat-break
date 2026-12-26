@@ -70,6 +70,10 @@ internal class PausePreferences(context: Context) : SettingsRepository {
         get() = storage.getBoolean("enabled", true)
         set(value) = storage.edit().putBoolean("enabled", value).apply()
 
+    override var landscapeMode: Boolean
+        get() = storage.getBoolean(LANDSCAPE_MODE, false)
+        set(value) = storage.edit().putBoolean(LANDSCAPE_MODE, value).apply()
+
     override var focusMode: Boolean
         get() = storage.getBoolean(FOCUS_MODE, false)
         set(value) = storage.edit().putBoolean(FOCUS_MODE, value).apply()
@@ -90,6 +94,7 @@ internal class PausePreferences(context: Context) : SettingsRepository {
         const val YOUTUBE_ENABLED = "youtube_enabled"
         const val YOUTUBE_WORDS = "youtube_words"
         const val FOCUS_MODE = "focus_mode"
+        const val LANDSCAPE_MODE = "landscape_mode"
         private const val ENABLED_PREFIX = "app_enabled:"
         private const val LIMIT_PREFIX = "app_limit:"
     }

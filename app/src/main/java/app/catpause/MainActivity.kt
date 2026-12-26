@@ -89,6 +89,11 @@ open class MainActivity : Activity() {
             isChecked = preferences.focusMode
             setOnCheckedChangeListener { _, checked -> preferences.focusMode = checked }
         }
+
+        findViewById<Switch>(R.id.landscape_mode_switch).apply {
+            isChecked = preferences.landscapeMode
+            setOnCheckedChangeListener { _, checked -> preferences.landscapeMode = checked }
+        }
         usageSettings = findViewById<Button>(R.id.usage_settings_button).apply {
             setOnClickListener { openSettings(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
         }

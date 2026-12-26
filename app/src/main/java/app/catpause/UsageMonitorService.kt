@@ -29,7 +29,7 @@ import app.catpause.presentation.CatOverlayController
 
 class UsageMonitorService : Service() {
     private val handler = Handler(Looper.getMainLooper())
-    private val overlay by lazy { CatOverlayController(this, preferences.focusMode) }
+    private val overlay by lazy { CatOverlayController(this, preferences.focusMode, preferences.landscapeMode) }
     private val monitor by lazy { MonitorUseCase(overlay) }
     private lateinit var reader: UsageEventReader
     private val poll = Runnable { pollForegroundApp() }
@@ -38,6 +38,10 @@ class UsageMonitorService : Service() {
 
     private val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == PausePreferences.YOUTUBE_ENABLED || key == PausePreferences.YOUTUBE_WORDS) {
+            return@OnSharedPreferenceChangeListener
+        }
+        if (key == PausePreferences.LANDSCAPE_MODE) {
+            overlay.landscapeMode = preferences.landscapeMode
             return@OnSharedPreferenceChangeListener
         }
         if (key == PausePreferences.FOCUS_MODE) {
