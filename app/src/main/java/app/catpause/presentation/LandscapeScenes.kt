@@ -1,6 +1,7 @@
 package app.catpause.presentation
 
 import app.catpause.R
+import app.catpause.domain.MonitorStateMachine
 
 internal class LandscapeScenes {
     private val photos = mutableListOf(
@@ -9,20 +10,23 @@ internal class LandscapeScenes {
         R.drawable.scene_valley, R.drawable.scene_snow, R.drawable.scene_pier
     )
     private var index = photos.size
-    private var currentEnd: Long? = null
+    private var previous: Int? = null
+    private val active = mutableMapOf<Long, Int>()
 
-    // The overlay may be detached and shown again during the same break.
+    // Breaks for different monitored apps can overlap.
     fun drawable(endsAt: Long): Int {
-        if (endsAt != currentEnd) {
-            if (index == photos.size) {
-                val previous = photos.lastOrNull().takeIf { currentEnd != null }
-                photos.shuffle()
-                if (photos.first() == previous) java.util.Collections.swap(photos, 0, 1)
-                index = 0
+        active[endsAt]?.let { return it }
+        active.keys.removeAll { it <= endsAt - MonitorStateMachine.BREAK_MILLIS }
+        if (index == photos.size) {
+            photos.shuffle()
+            if (photos.first() == previous) {
+                java.util.Collections.swap(photos, 0, 1)
             }
-            index++
-            currentEnd = endsAt
+            index = 0
         }
-        return photos[index - 1]
+        val photo = photos[index++]
+        previous = photo
+        active[endsAt] = photo
+        return photo
     }
 }
